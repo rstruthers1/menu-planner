@@ -1,0 +1,117 @@
+« [Back to course overview](README.md)
+
+# Section 1: Configuration & Secrets
+
+**Time:** ~15 min · **Prerequisite:** none
+
+## Lecture 1.1 — Why this is the first section, not an afterthought
+
+Your repo is public. Anything committed to `src/main/resources/application.yaml` is on the internet the moment you push, whether or not you ever deploy. "Get ready to deploy" starts with configuration, because a secrets mistake here is the one category of mistake that can't be undone by force-pushing a fix — if a real secret ever lands in git history, it has to be treated as burned and rotated, not just removed.
+
+The good news: you already got most of this right.
+
+## Lecture 1.2 — What you already did correctly
+
+Open `src/main/resources/application.yaml`. Two lines are the template to copy for everything else:
+
+```yaml
+anthropic:
+  api-key: ${ANTHROPIC_API_KEY:}
+jina:
+  api-key: ${JINA_API_KEY:}
+```
+
+`${VAR_NAME:default}` is Spring's placeholder syntax: at startup, Spring reads the environment variable `ANTHROPIC_API_KEY` and substitutes it in. The `:` followed by nothing means "default to an empty string if the env var isn't set." **The actual key value never appears in the file, in git, or in your repo's history.** This is exactly the pattern to use for every secret.
+
+## Lecture 1.3 — The one line that would leak in production
+
+Same file, a few lines down:
+
+```yaml
+jwt:
+  secret: ${JWT_SECRET:please-change-this-in-production-must-be-32-plus-chars!!}
+```
+
+This looks like the same safe pattern, but look closer: unlike the API keys, this one has a **real, usable fallback value** baked into the default — and that fallback is sitting in a public repo. If you deploy without explicitly setting `JWT_SECRET` in your hosting environment, your production server signs login tokens with a secret that anyone on GitHub can read. Anyone who has it can forge a valid JWT for any user — including you.
+
+This isn't a "someday" fix. It's a one-line environment variable you must set before the first real deploy, and it's worth understanding *why* now so you don't reach for the wrong fix later — deleting the default would break local dev (nothing would set `JWT_SECRET` locally), so the fallback should stay for local convenience. The fix is entirely on the hosting side: make sure your DigitalOcean App Platform environment variables (Section 5) include a real `JWT_SECRET`, generated fresh, never reused from anywhere else.
+
+### 🎯 Try it yourself
+
+Generate a real secret now, so it's ready when you get to Section 5:
+
+```bash
+openssl rand -base64 48
+```
+
+Save the output somewhere private (a password manager, not a file in this repo). You'll paste it into DigitalOcean's environment variable settings later — never into a file that gets committed.
+
+### ✅ Checkpoint
+
+You should be able to answer: *if `JWT_SECRET` is never set in production, what's the actual attacker capability?* (Answer: forging a valid login token for any household, without a password — because the app would sign and verify tokens with a secret anyone can read on GitHub.)
+
+## Lecture 1.4 — Profiles: local vs. production settings
+
+Right now there's exactly one `application.yaml`, and it's tuned for local development:
+
+```yaml
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/menu_planner
+    username: menu_user
+    password: menu_pass
+  jpa:
+    show-sql: true
+logging:
+  level:
+    com.menuplanner.controller: DEBUG
+```
+
+None of this is wrong for local dev — `menu_user`/`menu_pass` is a throwaway Docker Compose credential, not a real secret (check `docker-compose.yml` and you'll see it's the same value, which is fine for a container only reachable on your own machine). But you don't want `show-sql: true` and DEBUG-level controller logging running against your real production database — it's noisy, slightly slower, and DEBUG logs can end up echoing request data you'd rather not have in log storage.
+
+Spring Boot's answer to "different settings per environment" is **profiles**: an `application-prod.yaml` that only applies when the `prod` profile is active, layered on top of the base `application.yaml`.
+
+### 🎯 Try it yourself
+
+Create `src/main/resources/application-prod.yaml`:
+
+```yaml
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+  jpa:
+    show-sql: false
+
+logging:
+  level:
+    com.menuplanner.controller: WARN
+    com.menuplanner.filter: WARN
+```
+
+Notice there's no fallback default on the datasource env vars this time (no `:something` after the variable name) — if DigitalOcean fails to inject the database credentials, you want the app to fail loudly at startup, not silently try to connect to `localhost:5432` in production.
+
+You'll tell Spring to use this profile via an environment variable (`SPRING_PROFILES_ACTIVE=prod`) when you configure DigitalOcean in Section 5 — nothing to wire up yet.
+
+### ✅ Checkpoint
+
+Run `mvn spring-boot:run` locally with no profile set. It should behave exactly as before — `application-prod.yaml` is inert until something activates the `prod` profile.
+
+## Lecture 1.5 — The scan you should run before every push from now on
+
+A quick habit, not a one-time task:
+
+```bash
+git grep -niE "api[_-]?key\s*[:=]\s*['\"][a-z0-9]{10,}|password\s*[:=]\s*['\"][^'\"]{4,}" -- '*.java' '*.yaml' '*.yml'
+```
+
+This looks for the *shape* of a hardcoded key or password (a quoted string of real length assigned to something key/password-like), not specific known keys — so it'll catch future mistakes too, not just today's. Run it now; it should currently come back empty.
+
+### ✅ Checkpoint
+
+Empty output = clean. If it ever isn't, treat the matched value as compromised (rotate it), don't just delete the line — git history remembers.
+
+---
+
+**Next:** [Section 2 — Database & Migrations →](02-database-and-migrations.md)
