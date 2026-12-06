@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
     Box, Button, Divider, HStack, Link, Modal, ModalBody, ModalCloseButton,
-    ModalContent, ModalFooter, ModalHeader, ModalOverlay, Spinner, Text, VStack,
+    ModalContent, ModalFooter, ModalHeader, ModalOverlay, Spinner, Tag, TagLabel, Text, VStack,
 } from '@chakra-ui/react';
 import { authFetch, recipeDomain } from '../utils/api';
 import { printRecipe } from '../utils/printRecipe';
@@ -71,6 +71,16 @@ export default function RecipeViewModal({ recipeId, isOpen, onClose }) {
                         <VStack align="stretch" spacing={4}>
                             {(extData?.description) && (
                                 <Text fontSize="sm" color="gray.600">{extData.description}</Text>
+                            )}
+
+                            {recipe.tags && recipe.tags.length > 0 && (
+                                <HStack spacing={1} flexWrap="wrap">
+                                    {recipe.tags.map(tag => (
+                                        <Tag key={tag} size="sm" variant="subtle" colorScheme="purple">
+                                            <TagLabel>{tag}</TagLabel>
+                                        </Tag>
+                                    ))}
+                                </HStack>
                             )}
 
                             {(prep || cook || total || recipe.servings != null) && (

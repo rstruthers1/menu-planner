@@ -7,10 +7,11 @@ import {
 } from '@chakra-ui/react';
 import { authFetch } from '../utils/api';
 import IngredientRows from './IngredientRows';
+import TagInput from './TagInput';
 
 const EMPTY = {
     name: '', servings: '', sourceUrl: '', description: '', instructions: '',
-    groups: [{ name: '', ingredients: [] }],
+    groups: [{ name: '', ingredients: [] }], tags: [],
     mealId: '', cookbookId: '', extendedData: null,
 };
 
@@ -81,6 +82,7 @@ function RecipeDialog({ isOpen, onClose, editRecipe, meals, cookbooks, onSaved, 
                 description: desc,
                 instructions: editRecipe.instructions || '',
                 groups: groupsFromData(editRecipe.extendedData, editRecipe.ingredients),
+                tags: editRecipe.tags || [],
                 mealId: editRecipe.mealId ?? '',
                 cookbookId: editRecipe.cookbookId ?? '',
                 extendedData: editRecipe.extendedData ?? null,
@@ -278,6 +280,7 @@ function RecipeDialog({ isOpen, onClose, editRecipe, meals, cookbooks, onSaved, 
                     sourceUrl: form.sourceUrl.trim() || null,
                     instructions: form.instructions || null,
                     ingredients: flatIngredients,
+                    tags: form.tags,
                     mealId: form.mealId !== '' ? Number(form.mealId) : null,
                     cookbookId: form.cookbookId !== '' ? Number(form.cookbookId) : null,
                     extendedData: newExtendedData,
@@ -558,6 +561,15 @@ function RecipeDialog({ isOpen, onClose, editRecipe, meals, cookbooks, onSaved, 
                                 <Button size="xs" variant="outline" colorScheme="purple" mt={1} onClick={addGroup}>
                                     + Add ingredient group
                                 </Button>
+                            </FormControl>
+
+                            <FormControl>
+                                <FormLabel fontSize="sm">Tags — optional</FormLabel>
+                                <TagInput
+                                    value={form.tags}
+                                    onChange={tags => setForm(f => ({ ...f, tags }))}
+                                />
+                                <FormHelperText fontSize="xs" mt={1}>e.g. soup, salad, casserole</FormHelperText>
                             </FormControl>
 
                             <FormControl>

@@ -45,9 +45,11 @@ public class MealSuggestionController {
         Household household = userDetails.getHousehold();
         // Use weekStart to determine season for pre-filtering
         List<String> richLibrary = buildRichMealLibrary(household, request.weekStart(), null, false);
+        List<String> recentMealNames = menuEntryService.getRecentMealNames(household);
         return suggestionService.suggestMeals(
                 request.weekStart(), request.prompt(), richLibrary,
-                request.weather(), request.existingMeals(), request.targetDate()
+                request.weather(), request.existingMeals(), request.targetDate(),
+                recentMealNames, household.getPlanningRules()
         );
     }
 
@@ -79,7 +81,8 @@ public class MealSuggestionController {
         return suggestionService.chat(
                 request.targetDate(), request.dayName(), request.weekStart(),
                 request.weather(), request.existingMeals(),
-                richLibrary, request.messages(), history, recentMealNames
+                richLibrary, request.messages(), history, recentMealNames,
+                household.getPlanningRules()
         );
     }
 

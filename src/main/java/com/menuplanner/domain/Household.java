@@ -13,4 +13,7 @@ public class Household {
     private Long id;
 
     private String name;
+
+    @Column(columnDefinition = "text")
+    private String planningRules;
 }

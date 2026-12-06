@@ -158,6 +158,15 @@ function ScaleModal({ recipe, isOpen, onClose }) {
                 </ModalHeader>
                 <ModalCloseButton />
                 <ModalBody pb={6}>
+                    {recipe.tags && recipe.tags.length > 0 && (
+                        <HStack mb={4} spacing={1} flexWrap="wrap">
+                            {recipe.tags.map(tag => (
+                                <Tag key={tag} size="sm" variant="subtle" colorScheme="purple">
+                                    <TagLabel>{tag}</TagLabel>
+                                </Tag>
+                            ))}
+                        </HStack>
+                    )}
                     {base != null && (
                         <HStack mb={4} spacing={3} align="center">
                             <Text fontSize="sm" color="gray.600">Base: {base} servings</Text>
@@ -252,8 +261,10 @@ function RecipeList({ mealLibrary, onMealCreated }) {
     }, []);
 
     const filtered = recipes.filter(r => {
-        const matchesSearch = r.name.toLowerCase().includes(search.toLowerCase()) ||
-            (r.mealName && r.mealName.toLowerCase().includes(search.toLowerCase()));
+        const q = search.toLowerCase();
+        const matchesSearch = r.name.toLowerCase().includes(q) ||
+            (r.mealName && r.mealName.toLowerCase().includes(q)) ||
+            (r.tags && r.tags.some(t => t.toLowerCase().includes(q)));
         const matchesCookbook = cookbookFilter === ''
             ? true
             : cookbookFilter === '__none__'
@@ -466,6 +477,16 @@ function RecipeList({ mealLibrary, onMealCreated }) {
                                         <Tag size="sm" variant="subtle" colorScheme="teal" fontSize="10px">
                                             <TagLabel>{recipe.mealName}</TagLabel>
                                         </Tag>
+                                    </HStack>
+                                )}
+
+                                {recipe.tags && recipe.tags.length > 0 && (
+                                    <HStack spacing={1} mt="3px" flexWrap="wrap">
+                                        {recipe.tags.map(tag => (
+                                            <Tag key={tag} size="sm" variant="subtle" colorScheme="purple" fontSize="10px">
+                                                <TagLabel>{tag}</TagLabel>
+                                            </Tag>
+                                        ))}
                                     </HStack>
                                 )}
 

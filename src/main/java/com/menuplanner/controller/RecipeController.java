@@ -17,13 +17,16 @@ public class RecipeController {
 
     private final RecipeRepository recipeRepository;
     private final IngredientRepository ingredientRepository;
+    private final TagRepository tagRepository;
     private final MealRepository mealRepository;
     private final CookbookRepository cookbookRepository;
 
     public RecipeController(RecipeRepository recipeRepository, IngredientRepository ingredientRepository,
-                            MealRepository mealRepository, CookbookRepository cookbookRepository) {
+                            TagRepository tagRepository, MealRepository mealRepository,
+                            CookbookRepository cookbookRepository) {
         this.recipeRepository = recipeRepository;
         this.ingredientRepository = ingredientRepository;
+        this.tagRepository = tagRepository;
         this.mealRepository = mealRepository;
         this.cookbookRepository = cookbookRepository;
     }
@@ -94,6 +97,25 @@ public class RecipeController {
         }
         recipe.setIngredients(new ArrayList<>(seen.values()));
 
+        // LinkedHashMap deduplicates by tag ID while preserving insertion order
+        Map<Long, Tag> seenTags = new LinkedHashMap<>();
+        if (req.tags() != null) {
+            for (String tagName : req.tags()) {
+                if (tagName == null || tagName.isBlank()) continue;
+                String trimmed = tagName.trim();
+                Tag tag = tagRepository.findByNameIgnoreCaseAndHousehold(trimmed, household)
+                        .or(() -> tagRepository.findByNameIgnoreCaseAndHouseholdIsNull(trimmed))
+                        .orElseGet(() -> {
+                            Tag newTag = new Tag();
+                            newTag.setName(trimmed);
+                            newTag.setHousehold(household);
+                            return tagRepository.save(newTag);
+                        });
+                seenTags.putIfAbsent(tag.getId(), tag);
+            }
+        }
+        recipe.setTags(new ArrayList<>(seenTags.values()));
+
         if (req.mealId() != null) {
             Meal meal = mealRepository.findByIdForHousehold(req.mealId(), household.getId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Meal not found"));
@@ -124,6 +146,7 @@ public class RecipeController {
         m.put("sourceUrl", r.getSourceUrl());
         m.put("instructions", r.getInstructions());
         m.put("ingredients", r.getIngredients().stream().map(Ingredient::getName).collect(Collectors.toList()));
+        m.put("tags", r.getTags().stream().map(Tag::getName).collect(Collectors.toList()));
         m.put("extendedData", r.getExtendedData());
         Meal meal = r.getMeal();
         m.put("mealId", meal != null ? meal.getId() : null);
@@ -135,6 +158,6 @@ public class RecipeController {
     }
 
     record RecipeRequest(String name, Integer servings, String instructions,
-                         List<String> ingredients, Long mealId, Long cookbookId, String sourceUrl,
+                         List<String> ingredients, List<String> tags, Long mealId, Long cookbookId, String sourceUrl,
                          String extendedData) {}
 }

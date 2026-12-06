@@ -1,15 +1,47 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
-    Box, Button, HStack, Spinner, Text, Textarea, VStack,
+    Box, Button, Collapse, HStack, Spinner, Text, Textarea, VStack, useDisclosure,
 } from '@chakra-ui/react';
 import { authFetch } from '../utils/api';
 
 const DEFAULT_PROMPT = 'Suggest meals for the week based on predicted weather and our previous history';
 
+const RULES_PLACEHOLDER = `One rule per line, e.g.
+Monday is meatless.
+Saturday is leftovers or deli — don't plan a meal.
+Slow cooker meals must be planned at least a day ahead.`;
+
 function WeekHelper({ weekStart, weather, entries, toDateStr, onSuggestions }) {
     const [prompt, setPrompt] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
+    const [rules, setRules] = useState('');
+    const [savedRules, setSavedRules] = useState('');
+    const [rulesStatus, setRulesStatus] = useState('');
+    const { isOpen: rulesOpen, onToggle: toggleRules } = useDisclosure();
+
+    useEffect(() => {
+        authFetch('/api/household/rules')
+            .then(r => r.ok ? r.json() : { rules: '' })
+            .then(data => { setRules(data.rules); setSavedRules(data.rules); })
+            .catch(console.error);
+    }, []);
+
+    const handleSaveRules = () => {
+        setRulesStatus('Saving…');
+        authFetch('/api/household/rules', {
+            method: 'PUT',
+            body: JSON.stringify({ rules }),
+        })
+            .then(r => {
+                if (!r.ok) throw new Error('Request failed');
+                return r.json();
+            })
+            .then(data => { setRules(data.rules); setSavedRules(data.rules); setRulesStatus('Saved'); })
+            .catch(() => setRulesStatus('Could not save rules'));
+    };
+
+    const ruleCount = savedRules.split('\n').filter(l => l.trim()).length;
 
     const handleSuggest = () => {
         setLoading(true);
@@ -82,6 +114,33 @@ function WeekHelper({ weekStart, weather, entries, toDateStr, onSuggestions }) {
                     </Button>
                     {error && <Text fontSize="xs" color="red.500">{error}</Text>}
                 </HStack>
+                <Button size="xs" variant="link" colorScheme="purple" alignSelf="flex-start" onClick={toggleRules}>
+                    {rulesOpen ? '▾' : '▸'} Household rules {ruleCount > 0 && `(${ruleCount})`}
+                </Button>
+                <Collapse in={rulesOpen} animateOpacity>
+                    <VStack align="stretch" spacing={2}>
+                        <Text fontSize="xs" color="purple.500">
+                            Applied to every AI suggestion, for the week and for single days.
+                        </Text>
+                        <Textarea
+                            value={rules}
+                            onChange={e => { setRules(e.target.value); setRulesStatus(''); }}
+                            placeholder={RULES_PLACEHOLDER}
+                            size="sm"
+                            rows={8}
+                            bg="white"
+                            borderColor="purple.200"
+                            _focus={{ borderColor: 'purple.400', boxShadow: 'none' }}
+                        />
+                        <HStack>
+                            <Button size="xs" colorScheme="purple" variant="outline"
+                                    onClick={handleSaveRules} isDisabled={rules === savedRules}>
+                                Save rules
+                            </Button>
+                            {rulesStatus && <Text fontSize="xs" color="purple.500">{rulesStatus}</Text>}
+                        </HStack>
+                    </VStack>
+                </Collapse>
             </VStack>
         </Box>
     );

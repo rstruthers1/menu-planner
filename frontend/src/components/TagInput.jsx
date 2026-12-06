@@ -1,70 +1,72 @@
 import { useState, useRef, useEffect } from 'react';
-import { Box, HStack, Input, Tag, TagCloseButton, TagLabel } from '@chakra-ui/react';
+import { Box, HStack, Input, Tag, TagCloseButton, TagLabel, Wrap, WrapItem } from '@chakra-ui/react';
 import { authFetch } from '../utils/api';
 
-function TagInput({ value, onChange, placeholder, suggestionsUrl }) {
-    const [inputVal, setInputVal] = useState('');
+function TagInput({ value, onChange, suggestionsUrl = '/api/tags' }) {
+    const [text, setText] = useState('');
     const [suggestions, setSuggestions] = useState([]);
     const [showSuggestions, setShowSuggestions] = useState(false);
     const debounceRef = useRef(null);
+    const inputRef = useRef(null);
 
     useEffect(() => {
-        if (!inputVal.trim() || !suggestionsUrl) {
-            setSuggestions([]);
-            return;
-        }
+        const q = text.trim();
+        if (!q) { setSuggestions([]); return; }
         clearTimeout(debounceRef.current);
         debounceRef.current = setTimeout(() => {
-            authFetch(`${suggestionsUrl}?q=${encodeURIComponent(inputVal.trim())}`)
+            authFetch(`${suggestionsUrl}?q=${encodeURIComponent(q)}`)
                 .then(r => r.json())
-                .then(data => setSuggestions(data.filter(s => !value.includes(s))))
+                .then(data => setSuggestions(Array.isArray(data)
+                    ? data.filter(s => !value.some(v => v.toLowerCase() === s.toLowerCase()))
+                    : []))
                 .catch(() => setSuggestions([]));
         }, 200);
         return () => clearTimeout(debounceRef.current);
-    }, [inputVal, suggestionsUrl]);
+    }, [text, suggestionsUrl, value]);
 
-    const addTag = (tag) => {
-        const trimmed = tag.trim();
-        if (trimmed && !value.includes(trimmed)) {
+    const addTag = (name) => {
+        const trimmed = name.trim();
+        if (!trimmed) return;
+        if (!value.some(v => v.toLowerCase() === trimmed.toLowerCase())) {
             onChange([...value, trimmed]);
         }
-        setInputVal('');
+        setText('');
         setSuggestions([]);
     };
 
-    const removeTag = (tag) => onChange(value.filter(t => t !== tag));
+    const removeTag = (name) => onChange(value.filter(v => v !== name));
 
     const handleKeyDown = (e) => {
-        if ((e.key === 'Enter' || e.key === ',') && inputVal.trim()) {
+        if (e.key === 'Enter' || e.key === ',') {
             e.preventDefault();
-            addTag(inputVal);
-        }
-        if (e.key === 'Backspace' && !inputVal && value.length > 0) {
-            onChange(value.slice(0, -1));
+            addTag(text);
+        } else if (e.key === 'Backspace' && !text && value.length > 0) {
+            removeTag(value[value.length - 1]);
         }
     };
 
     return (
         <Box>
-            {value.length > 0 && (
-                <HStack flexWrap="wrap" spacing={1} mb={2}>
-                    {value.map(tag => (
-                        <Tag key={tag} size="sm" colorScheme="teal" borderRadius="full">
-                            <TagLabel>{tag}</TagLabel>
-                            <TagCloseButton onClick={() => removeTag(tag)} />
+            <Wrap spacing={1} mb={value.length > 0 ? 2 : 0}>
+                {value.map(v => (
+                    <WrapItem key={v}>
+                        <Tag size="sm" variant="subtle" colorScheme="purple">
+                            <TagLabel>{v}</TagLabel>
+                            <TagCloseButton onClick={() => removeTag(v)} />
                         </Tag>
-                    ))}
-                </HStack>
-            )}
+                    </WrapItem>
+                ))}
+            </Wrap>
             <Box position="relative">
                 <Input
+                    ref={inputRef}
                     size="sm"
-                    value={inputVal}
-                    onChange={e => setInputVal(e.target.value)}
+                    value={text}
+                    onChange={e => setText(e.target.value)}
                     onKeyDown={handleKeyDown}
                     onFocus={() => setShowSuggestions(true)}
                     onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
-                    placeholder={placeholder}
+                    placeholder="e.g. soup — press Enter to add"
                 />
                 {showSuggestions && suggestions.length > 0 && (
                     <Box
@@ -82,7 +84,7 @@ function TagInput({ value, onChange, placeholder, suggestionsUrl }) {
                         overflowY="auto"
                     >
                         {suggestions.map(s => (
-                            <Box
+                            <HStack
                                 key={s}
                                 px={3}
                                 py={1}
@@ -91,8 +93,8 @@ function TagInput({ value, onChange, placeholder, suggestionsUrl }) {
                                 _hover={{ bg: 'gray.50' }}
                                 onMouseDown={() => addTag(s)}
                             >
-                                {s}
-                            </Box>
+                                <Box>{s}</Box>
+                            </HStack>
                         ))}
                     </Box>
                 )}

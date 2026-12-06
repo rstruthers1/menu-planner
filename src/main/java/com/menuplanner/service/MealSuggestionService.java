@@ -29,7 +29,8 @@ public class MealSuggestionService {
     public Map<String, String> suggestMeals(
             String weekStart, String userPrompt, List<String> mealLibrary,
             Map<String, Map<String, Object>> weather,
-            Map<String, String> existingMeals, String targetDate) {
+            Map<String, String> existingMeals, String targetDate,
+            List<String> recentMealNames, String householdRules) {
 
         AnthropicClient client = AnthropicOkHttpClient.builder()
                 .apiKey(apiKey)
@@ -47,7 +48,9 @@ public class MealSuggestionService {
                 Meal library entries may include constraints in [brackets] — e.g. [method: GRILL, seasons: SUMMER, temp: 60–90°F].
                 Respect these: avoid grilling meals in cold/rainy weather, avoid summer-only meals in winter, etc.
                 Use the meal name WITHOUT the bracket constraints in your response.
-                Choose only from the provided meal library. Avoid repeating meals already planned that week.
+                Choose only from the provided meal library. Avoid repeating meals already planned that week
+                or meals eaten in the last 2 weeks.
+                Always follow the household rules if provided, unless the user's request explicitly overrides one.
                 """ : """
                 You are a helpful meal planning assistant. Given a list of meals the user has made before,
                 the weather forecast for the week, what's already planned, and the user's preferences,
@@ -60,11 +63,14 @@ public class MealSuggestionService {
                 Meal library entries may include constraints in [brackets] — e.g. [method: GRILL, seasons: SUMMER, temp: 60–90°F].
                 Respect these: match cook methods to weather (no grilling in rain/cold), match seasons, match temp ranges.
                 Use the meal name WITHOUT the bracket constraints in your response.
-                Choose only from the provided meal library. Avoid repeating meals already planned that week.
+                Choose only from the provided meal library. Avoid repeating meals already planned that week
+                or meals eaten in the last 2 weeks.
+                Always follow the household rules if provided, unless the user's request explicitly overrides one.
                 """;
 
         StringBuilder userMessage = new StringBuilder();
         userMessage.append("Week starting: ").append(weekStart).append("\n\n");
+        appendHouseholdRules(userMessage, householdRules);
 
         userMessage.append("Meal library:\n");
         mealLibrary.forEach(m -> userMessage.append("- ").append(m).append("\n"));
@@ -73,6 +79,11 @@ public class MealSuggestionService {
             userMessage.append("\nAlready planned this week:\n");
             existingMeals.forEach((date, meal) ->
                     userMessage.append(date).append(": ").append(meal).append("\n"));
+        }
+
+        if (recentMealNames != null && !recentMealNames.isEmpty()) {
+            userMessage.append("\nMeals from the last 2 weeks (do not suggest these):\n");
+            recentMealNames.forEach(m -> userMessage.append("- ").append(m).append("\n"));
         }
 
         userMessage.append("\nWeather forecast:\n");
@@ -114,7 +125,8 @@ public class MealSuggestionService {
             List<String> mealLibrary,
             List<Map<String, String>> messages,
             List<Map<String, Object>> history,
-            List<String> recentMealNames) {
+            List<String> recentMealNames,
+            String householdRules) {
 
         AnthropicClient client = AnthropicOkHttpClient.builder().apiKey(apiKey).build();
 
@@ -130,6 +142,7 @@ public class MealSuggestionService {
                 }
 
                 Rules:
+                - Always follow the household rules if provided, unless the user explicitly overrides one.
                 - Meal library entries may include constraints in [brackets] such as cook method, seasons, or temp range.
                   Respect these: don't suggest a GRILL meal when it's cold or rainy, don't suggest summer-only meals
                   in winter, don't suggest a high-temp meal when it's cold, etc.
@@ -146,6 +159,7 @@ public class MealSuggestionService {
 
         StringBuilder ctx = new StringBuilder();
         ctx.append("Planning a meal for ").append(dayName).append(", ").append(targetDate).append(".\n\n");
+        appendHouseholdRules(ctx, householdRules);
 
         if (weather != null) {
             ctx.append("Today's weather: ").append(weather.get("condition"))
@@ -282,6 +296,12 @@ public class MealSuggestionService {
     private static String plainName(String richEntry) {
         int bracket = richEntry.indexOf(" [");
         return bracket >= 0 ? richEntry.substring(0, bracket) : richEntry;
+    }
+
+    private void appendHouseholdRules(StringBuilder sb, String householdRules) {
+        if (householdRules != null && !householdRules.isBlank()) {
+            sb.append("Household rules (always follow these):\n").append(householdRules.trim()).append("\n\n");
+        }
     }
 
     private Map<String, Object> parseChatResponse(String raw) {

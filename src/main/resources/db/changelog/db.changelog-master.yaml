@@ -31,3 +31,7 @@ databaseChangeLog:
       file: db/changelog/015-add-pantry-item-table.sql
   - include:
       file: db/changelog/016-add-pantry-section.sql
+  - include:
+      file: db/changelog/017-add-tag-table.sql
+  - include:
+      file: db/changelog/018-add-household-planning-rules.sql
