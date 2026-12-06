@@ -208,6 +208,38 @@ function WeekPlanner({ weekStart, entries, setEntries, weather, mealLibrary, set
         win.print();
     };
 
+    const handleDownloadMarkdown = () => {
+        const weekLabel = weekStart.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+
+        const lines = [`# Meal Plan — Week of ${weekLabel}`, ''];
+        days.forEach(({ dateStr, dayName }) => {
+            const entry = entriesByDate[dateStr];
+            const w = weather[dateStr];
+            const dateLabel = new Date(dateStr + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+            const notes = [];
+            if (entry?.leftover) notes.push('leftovers');
+            if (entry && !entry.confirmed) notes.push('idea');
+            if (entry?.cookbookName) notes.push(entry.cookbookName);
+            const recipeUrl = entry?.recipeLink || entry?.recipeSourceUrl;
+            if (!entry?.cookbookName && recipeUrl) notes.push(recipeUrl);
+
+            lines.push(`## ${dayName}, ${dateLabel}`);
+            lines.push(`**Meal:** ${entry?.mealName || '—'}${notes.length ? ` (${notes.join(', ')})` : ''}`);
+            if (w) lines.push(`**Weather:** ${w.condition || ''} ${w.high !== undefined ? `${w.high}°/${w.low}°` : ''}`.trim());
+            lines.push('**Feedback:** ');
+            lines.push('');
+        });
+        lines.push('## Overall feedback on the week', '', '');
+
+        const blob = new Blob([lines.join('\n')], { type: 'text/markdown' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `meal-plan-${toDateStr(weekStart)}.md`;
+        a.click();
+        URL.revokeObjectURL(url);
+    };
+
     const handleDragEnd = ({ active, over }) => {
         setActiveId(null);
         if (!over) return;
@@ -330,6 +362,9 @@ function WeekPlanner({ weekStart, entries, setEntries, weather, mealLibrary, set
                 </Button>
                 <Button size="xs" variant="ghost" colorScheme="gray" onClick={handlePrint}>
                     Print week
+                </Button>
+                <Button size="xs" variant="ghost" colorScheme="gray" onClick={handleDownloadMarkdown}>
+                    Download .md
                 </Button>
                 {entries.some(e => days.some(d => d.dateStr === e.mealDate)) && (
                     <Button size="xs" variant="ghost" colorScheme="red" onClick={onAlertOpen}>
