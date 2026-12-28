@@ -173,6 +173,30 @@ public class RecipeImportController {
         return result;
     }
 
+    @PostMapping("/import-text")
+    public Map<String, Object> importRecipeText(@RequestBody Map<String, String> body) {
+        String text = body.getOrDefault("text", "").trim();
+        if (text.isEmpty()) {
+            throw new RecipeImportException("NO_TEXT",
+                    "Paste some recipe text first.",
+                    "Include the name, ingredients and steps.");
+        }
+        if (anthropicApiKey == null || anthropicApiKey.isBlank()) {
+            throw new RecipeImportException("NO_API_KEY",
+                    "Recipe reading isn't set up on this server.",
+                    "Fill in the fields by hand for now.");
+        }
+        if (text.length() > 12000) text = text.substring(0, 12000);
+
+        Map<String, Object> result = extractWithClaude(text, null);
+        if (result == null) {
+            throw new RecipeImportException("NO_RECIPE_DATA",
+                    "Couldn't find a recipe in that text.",
+                    "Check that the ingredients and steps are included, then try again.");
+        }
+        return result;
+    }
+
     private void validateUrl(String url) {
         try {
             URI uri = URI.create(url);

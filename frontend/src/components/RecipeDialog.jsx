@@ -36,7 +36,7 @@ function groupsFromData(extendedData, flatIngredients) {
                 ingredients: g.ingredients || g.items || [],
             }));
         }
-    } catch {}
+    } catch { /* bad JSON: use the flat list below */}
     return [{ name: '', ingredients: flatIngredients || [] }];
 }
 
@@ -52,6 +52,8 @@ function RecipeDialog({ isOpen, onClose, editRecipe, meals, cookbooks, onSaved, 
     const [importUrl, setImportUrl] = useState('');
     const [importing, setImporting] = useState(false);
     const [importAlert, setImportAlert] = useState(null);
+    const [pasteText, setPasteText] = useState('');
+    const [pasting, setPasting] = useState(false);
     const [creatingMeal, setCreatingMeal] = useState(false);
     const [mealWarning, setMealWarning] = useState(null);
     const [justCreatedMeal, setJustCreatedMeal] = useState(null);
@@ -67,6 +69,7 @@ function RecipeDialog({ isOpen, onClose, editRecipe, meals, cookbooks, onSaved, 
         setBulkText('');
         setImportUrl(isEdit && editRecipe.sourceUrl ? editRecipe.sourceUrl : '');
         setImportAlert(null);
+        setPasteText('');
         setCreatingMeal(false);
         setMealWarning(null);
         setJustCreatedMeal(null);
@@ -74,7 +77,7 @@ function RecipeDialog({ isOpen, onClose, editRecipe, meals, cookbooks, onSaved, 
         setPlanSaving(false);
         if (isEdit) {
             let desc = '';
-            try { desc = (editRecipe.extendedData ? JSON.parse(editRecipe.extendedData) : {}).description || ''; } catch {}
+            try { desc = (editRecipe.extendedData ? JSON.parse(editRecipe.extendedData) : {}).description || ''; } catch {/* bad JSON: leave description empty */}
             setForm({
                 name: editRecipe.name || '',
                 servings: editRecipe.servings ?? '',
@@ -245,6 +248,48 @@ function RecipeDialog({ isOpen, onClose, editRecipe, meals, cookbooks, onSaved, 
         }
     };
 
+    const handlePasteImport = async () => {
+        if (!pasteText.trim()) return;
+        setPasting(true);
+        setImportAlert(null);
+        try {
+            const r = await authFetch('/api/recipes/import-text', {
+                method: 'POST',
+                body: JSON.stringify({text: pasteText}),
+            });
+            const data = await r.json();
+            if (!r.ok) {
+                setImportAlert({status: 'error', message: data.message, suggestion: data.suggestion});
+                return;
+            }
+            const importedDesc = (() => {
+                try {
+                    return (data.extendedData ? JSON.parse(data.extendedData) : {}).description || '';
+                } catch {
+                    return '';
+                }
+            })();
+            setForm(f => ({
+                ...f,
+                name: data.name || f.name,
+                servings: data.servings != null ? String(data.servings) : f.servings,
+                description: importedDesc || f.description,
+                instructions: data.instructions || f.instructions,
+                groups: groupsFromData(data.extendedData, data.ingredients),
+                extendedData: data.extendedData ?? f.extendedData,
+            }));
+            setImportAlert({status: 'success', message: 'Recipe read — review the fields below and save when ready.'});
+        } catch {
+            setImportAlert({
+                status: 'error',
+                message: 'Could not reach the server.',
+                suggestion: 'Check your connection and try again.'
+            });
+        } finally {
+            setPasting(false);
+        }
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!form.name.trim()) return;
@@ -334,6 +379,30 @@ function RecipeDialog({ isOpen, onClose, editRecipe, meals, cookbooks, onSaved, 
                                     Import
                                 </Button>
                             </HStack>
+                            <FormLabel fontSize="sm" mt={3} mb={2} color="blue.700">Or paste recipe text —
+                                optional</FormLabel>
+                            <Textarea
+                                size="sm"
+                                rows={4}
+                                placeholder="Paste a whole recipe here: name, ingredients, steps…"
+                                value={pasteText}
+                                onChange={e => {
+                                    setPasteText(e.target.value);
+                                    setImportAlert(null);
+                                }}
+                                isDisabled={pasting}
+                                bg="white"
+                            />
+                            <Button
+                                size="sm"
+                                colorScheme="blue"
+                                mt={2}
+                                onClick={handlePasteImport}
+                                isLoading={pasting}
+                                isDisabled={!pasteText.trim()}
+                            >
+                                Read recipe
+                            </Button>
                             {importAlert && (
                                 <Alert status={importAlert.status} borderRadius="md" mt={2} py={2} px={3}
                                        flexDirection="column" alignItems="flex-start">

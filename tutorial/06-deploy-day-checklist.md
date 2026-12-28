@@ -29,6 +29,7 @@ This is the single-page version of everything above — print it mentally, run t
 
 - [ ] `ALLOW_REGISTRATION` flag exists and defaults to `false`; `/api/auth/register` returns 403 when unset
 - [ ] Confirmed no `CorsConfigurationSource`/`@CrossOrigin` was added unnecessarily (single-origin deploy doesn't need it)
+- [ ] Swagger disabled in production: `springdoc.api-docs.enabled: false` and `springdoc.swagger-ui.enabled: false` in `application-prod.yaml`; `/swagger-ui.html` returns 404 on the live site
 
 ## Host setup ([Section 5](05-choosing-and-configuring-a-host.md))
 
