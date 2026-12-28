@@ -8,6 +8,7 @@ import {
 import { authFetch } from '../utils/api';
 import IngredientRows from './IngredientRows';
 import TagInput from './TagInput';
+import CookbookPicker from './CookbookPicker';
 
 const EMPTY = {
     name: '', servings: '', sourceUrl: '', description: '', instructions: '',
@@ -43,9 +44,6 @@ function groupsFromData(extendedData, flatIngredients) {
 function RecipeDialog({ isOpen, onClose, editRecipe, meals, cookbooks, onSaved, onCookbookCreated, onMealCreated }) {
     const isEdit = !!editRecipe;
     const [form, setForm] = useState(EMPTY);
-    const [addingCookbook, setAddingCookbook] = useState(false);
-    const [newCookbookName, setNewCookbookName] = useState('');
-    const [savingCookbook, setSavingCookbook] = useState(false);
     const [loading, setLoading] = useState(false);
     const [bulkGroupIdx, setBulkGroupIdx] = useState(null);
     const [bulkText, setBulkText] = useState('');
@@ -63,8 +61,6 @@ function RecipeDialog({ isOpen, onClose, editRecipe, meals, cookbooks, onSaved, 
 
     useEffect(() => {
         if (!isOpen) return;
-        setAddingCookbook(false);
-        setNewCookbookName('');
         setBulkGroupIdx(null);
         setBulkText('');
         setImportUrl(isEdit && editRecipe.sourceUrl ? editRecipe.sourceUrl : '');
@@ -119,32 +115,6 @@ function RecipeDialog({ isOpen, onClose, editRecipe, meals, cookbooks, onSaved, 
         setBulkGroupIdx(null);
     };
 
-    const handleCreateCookbook = async () => {
-        if (!newCookbookName.trim()) return;
-        setSavingCookbook(true);
-        try {
-            const r = await authFetch('/api/cookbooks', {
-                method: 'POST',
-                body: JSON.stringify({ name: newCookbookName.trim() }),
-            });
-            if (!r.ok) {
-                const text = await r.text().catch(() => '');
-                let msg = text;
-                try { msg = JSON.parse(text).message || text; } catch { /* raw */ }
-                toast({ title: 'Could not create cookbook', description: msg, status: 'error', duration: 4000, isClosable: true });
-                return;
-            }
-            const saved = await r.json();
-            onCookbookCreated(saved);
-            setForm(f => ({ ...f, cookbookId: String(saved.id) }));
-            setNewCookbookName('');
-            setAddingCookbook(false);
-        } catch {
-            toast({ title: 'Could not create cookbook', status: 'error', duration: 3000, isClosable: true });
-        } finally {
-            setSavingCookbook(false);
-        }
-    };
 
     const handleCreateAsMeal = async (force = false) => {
         if (!form.name.trim()) return;
@@ -430,49 +400,12 @@ function RecipeDialog({ isOpen, onClose, editRecipe, meals, cookbooks, onSaved, 
                                 <FormLabel fontSize="sm">Source URL — optional</FormLabel>
                                 <Input name="sourceUrl" value={form.sourceUrl} onChange={handleChange} placeholder="https://…" size="sm" />
                             </FormControl>
-
-                            <FormControl>
-                                <FormLabel fontSize="sm">Cookbook — optional</FormLabel>
-                                {addingCookbook ? (
-                                    <HStack>
-                                        <Input
-                                            size="sm"
-                                            placeholder="Cookbook name…"
-                                            value={newCookbookName}
-                                            onChange={e => setNewCookbookName(e.target.value)}
-                                            autoFocus
-                                            onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleCreateCookbook(); } if (e.key === 'Escape') setAddingCookbook(false); }}
-                                        />
-                                        <Button size="sm" colorScheme="green" onClick={handleCreateCookbook} isLoading={savingCookbook} flexShrink={0}>
-                                            Create
-                                        </Button>
-                                        <Button size="sm" variant="ghost" onClick={() => setAddingCookbook(false)} flexShrink={0}>
-                                            Cancel
-                                        </Button>
-                                    </HStack>
-                                ) : (
-                                    <HStack>
-                                        <Select
-                                            name="cookbookId"
-                                            value={form.cookbookId}
-                                            onChange={handleChange}
-                                            size="sm"
-                                            placeholder="No cookbook"
-                                        >
-                                            {cookbooks.map(cb => (
-                                                <option key={cb.id} value={cb.id}>
-                                                    {cb.name}{cb.global ? ' ✦' : ''}
-                                                </option>
-                                            ))}
-                                        </Select>
-                                        <Button size="sm" variant="outline" onClick={() => setAddingCookbook(true)} flexShrink={0} title="Add new cookbook">
-                                            +
-                                        </Button>
-                                    </HStack>
-                                )}
-                                <FormHelperText fontSize="xs" mt={1}>✦ = global cookbook</FormHelperText>
-                            </FormControl>
-
+                            <CookbookPicker
+                                cookbooks={cookbooks}
+                                value={form.cookbookId}
+                                onChange={id => setForm(f => ({...f, cookbookId: id}))}
+                                onCreated={onCookbookCreated}
+                            />
                             <FormControl>
                                 <FormLabel fontSize="sm">Servings</FormLabel>
                                 <Input

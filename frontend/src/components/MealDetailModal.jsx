@@ -7,6 +7,7 @@ import {
 } from '@chakra-ui/react';
 import { authFetch } from '../utils/api';
 import IngredientRows from './IngredientRows';
+import CookbookPicker from './CookbookPicker';
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -22,17 +23,12 @@ function MealDetailModal({ isOpen, onClose, dateStr, dayName, entry, mode, onSav
     const [dupWarning, setDupWarning] = useState(null);
     const [recipes, setRecipes] = useState([]);
     const [cookbooks, setCookbooks] = useState([]);
-    const [addingCookbook, setAddingCookbook] = useState(false);
-    const [newCookbookName, setNewCookbookName] = useState('');
-    const [savingCookbook, setSavingCookbook] = useState(false);
     const toast = useToast();
 
     useEffect(() => {
         if (!isOpen) return;
         setLocalDateStr(dateStr || '');
         setDupWarning(null);
-        setAddingCookbook(false);
-        setNewCookbookName('');
         setForm(mode === 'edit' && entry
             ? {
                 mealName: entry.mealName || '',
@@ -66,34 +62,11 @@ function MealDetailModal({ isOpen, onClose, dateStr, dayName, entry, mode, onSav
         setForm(f => ({ ...f, [e.target.name]: e.target.value }));
     };
 
-    const handleCreateCookbook = async () => {
-        if (!newCookbookName.trim()) return;
-        setSavingCookbook(true);
-        try {
-            const r = await authFetch('/api/cookbooks', {
-                method: 'POST',
-                body: JSON.stringify({ name: newCookbookName.trim() }),
-            });
-            if (!r.ok) {
-                const text = await r.text().catch(() => '');
-                let msg = text;
-                try { msg = JSON.parse(text).message || text; } catch { /* raw */ }
-                toast({ title: 'Could not create cookbook', description: msg, status: 'error', duration: 4000, isClosable: true });
-                return;
-            }
-            const saved = await r.json();
-            setCookbooks(prev => [...prev, saved].sort((a, b) => {
-                if (a.global !== b.global) return a.global ? 1 : -1;
-                return a.name.localeCompare(b.name);
-            }));
-            setForm(f => ({ ...f, cookbookId: String(saved.id) }));
-            setNewCookbookName('');
-            setAddingCookbook(false);
-        } catch {
-            toast({ title: 'Could not create cookbook', status: 'error', duration: 3000, isClosable: true });
-        } finally {
-            setSavingCookbook(false);
-        }
+    const handleCookbookCreated = (saved) => {
+        setCookbooks(prev => [...prev, saved].sort((a, b) => {
+            if (a.global !== b.global) return a.global ? 1 : -1;
+            return a.name.localeCompare(b.name);
+        }));
     };
 
     const effectiveDateStr = mode === 'add' ? localDateStr : dateStr;
@@ -257,50 +230,12 @@ function MealDetailModal({ isOpen, onClose, dateStr, dayName, entry, mode, onSav
                                 </Alert>
                             )}
 
-                            <FormControl>
-                                <FormLabel fontSize="sm">Cookbook — optional</FormLabel>
-                                {addingCookbook ? (
-                                    <HStack>
-                                        <Input
-                                            size="sm"
-                                            placeholder="Cookbook name…"
-                                            value={newCookbookName}
-                                            onChange={e => setNewCookbookName(e.target.value)}
-                                            autoFocus
-                                            onKeyDown={e => {
-                                                if (e.key === 'Enter') { e.preventDefault(); handleCreateCookbook(); }
-                                                if (e.key === 'Escape') setAddingCookbook(false);
-                                            }}
-                                        />
-                                        <Button size="sm" colorScheme="green" onClick={handleCreateCookbook} isLoading={savingCookbook} flexShrink={0}>
-                                            Create
-                                        </Button>
-                                        <Button size="sm" variant="ghost" onClick={() => setAddingCookbook(false)} flexShrink={0}>
-                                            Cancel
-                                        </Button>
-                                    </HStack>
-                                ) : (
-                                    <HStack>
-                                        <Select
-                                            name="cookbookId"
-                                            value={form.cookbookId}
-                                            onChange={handleChange}
-                                            size="sm"
-                                            placeholder="No cookbook"
-                                        >
-                                            {cookbooks.map(cb => (
-                                                <option key={cb.id} value={cb.id}>
-                                                    {cb.name}{cb.global ? ' ✦' : ''}
-                                                </option>
-                                            ))}
-                                        </Select>
-                                        <Button size="sm" variant="outline" onClick={() => setAddingCookbook(true)} flexShrink={0} title="Add new cookbook">
-                                            +
-                                        </Button>
-                                    </HStack>
-                                )}
-                                <FormHelperText fontSize="xs" mt={1}>✦ = global cookbook</FormHelperText>
-                            </FormControl>
+                            <CookbookPicker
+                                cookbooks={cookbooks}
+                                value={form.cookbookId}
+                                onChange={id => setForm(f => ({...f, cookbookId: id}))}
+                                onCreated={handleCookbookCreated}
+                            />
 
                             {mode === 'edit' && (
                                 <FormControl>
