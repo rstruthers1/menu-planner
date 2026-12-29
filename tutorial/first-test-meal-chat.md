@@ -270,7 +270,4 @@ actually detect the bug. A test that has only ever been green might not be check
 
 ## What's next (not now)
 
-- **Test `jsonFromAnthropicMessage()`** in `util/AnthropicMessageUtils.java`. Every Claude feature depends on it. Three good
-  cases: plain JSON, JSON inside a code fence, and a reply with no text, which should return the fallback. You can reuse the
-  pretend `Message` from this file.
 - **Run the tests before every deploy**, so a red one stops you before the app goes live.
