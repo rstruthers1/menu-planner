@@ -206,14 +206,39 @@ Now find where that list came from. In `MealSuggestionService.java`, look at the
             return Map.of("message", raw, "suggestions", List.of());
 ```
 
-`List.of()` makes a list that can never be changed. `removeIf` refuses to run on it, even though it's empty and there's
-nothing to remove.
+`List.of()` makes a list that can never be changed.
+
+### Why that's a problem
+
+After Claude replies, `chat()` tidies up the suggestions in two ways, and both **change the list**:
+
+```java
+// 1. Remove meals you've had in the last 2 weeks or already planned this week
+suggestions.removeIf(s -> excluded.contains(s.get("name")));
+
+// 2. If fewer than 3 are left, add some from your meal library
+suggestions.add(item);
+```
+
+- **When Claude replies with JSON**, `parseChatResponse()` puts the suggestions in a `new ArrayList<>()`, which can be
+  changed. Everything works.
+- **When Claude replies with plain text**, reading it as JSON fails, and the `catch` returns `List.of()` instead. The first
+  change, `removeIf`, throws the error you just saw.
+
+The surprising part is that the list was empty, so there was nothing to remove. Java's immutable lists don't check for that.
+Every method that could change the list throws an error immediately.
+
+The compiler can't warn you, because `List.of()` and `new ArrayList<>()` are both just a `List` to it. The problem only shows
+up when the code runs, which is exactly what a test does.
+
+> **Rule of thumb:** use `List.of()` for lists that will only be read, like `MEAL_LIBRARY` in your test. Use
+> `new ArrayList<>()` if any code might add or remove items later.
 
 ---
 
 ## Step 4: Fix the bug
 
-Change that line to:
+In that `catch` block (around line 320), change the `return` line to:
 
 ```java
             return Map.of("message", raw, "suggestions", new ArrayList<>());
