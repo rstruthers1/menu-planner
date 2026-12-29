@@ -1,9 +1,8 @@
 package com.menuplanner.controller;
 
-import com.anthropic.client.AnthropicClient;
-import com.anthropic.client.okhttp.AnthropicOkHttpClient;
 import com.anthropic.models.messages.*;
 import com.menuplanner.security.AppUserDetails;
+import com.menuplanner.service.ClaudeService;
 import org.jsoup.Connection;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -30,8 +29,6 @@ import java.time.Duration;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
-import static com.menuplanner.util.AnthropicMessageUtils.jsonFromAnthropicMessage;
 
 @RestController
 @RequestMapping("/api/recipes")
@@ -62,11 +59,14 @@ public class RecipeImportController {
             - If there is no recipe, return {}.
             """;
 
-    @Value("${anthropic.api-key:}")
-    private String anthropicApiKey;
+    private final ClaudeService claude;
 
     @Value("${jina.api-key:}")
     private String jinaApiKey;
+
+    public RecipeImportController(ClaudeService claude) {
+        this.claude = claude;
+    }
 
     @GetMapping("/import")
     public Map<String, Object> importRecipe(@RequestParam String url,
@@ -204,7 +204,7 @@ public class RecipeImportController {
                     "Paste some recipe text first.",
                     "Include the name, ingredients and steps.");
         }
-        if (anthropicApiKey == null || anthropicApiKey.isBlank()) {
+        if (!claude.isConfigured()) {
             throw new RecipeImportException("NO_API_KEY",
                     "Recipe reading isn't set up on this server.",
                     "Fill in the fields by hand for now.");
@@ -228,7 +228,7 @@ public class RecipeImportController {
                     "Choose 1 to 4 photos.",
                     "Use one photo per page of the recipe.");
         }
-        if (anthropicApiKey == null || anthropicApiKey.isBlank()) {
+        if (!claude.isConfigured()) {
             throw new RecipeImportException("NO_API_KEY",
                     "Recipe reading isn't set up on this server.",
                     "Fill in the fields by hand for now.");
@@ -373,7 +373,7 @@ public class RecipeImportController {
 
     // Fetches the URL via Jina Reader (real browser) then extracts with Claude
     private Map<String, Object> tryViaJinaAndClaude(String originalUrl) {
-        if (anthropicApiKey == null || anthropicApiKey.isBlank()) return null;
+        if (!claude.isConfigured()) return null;
         log.info("Recipe import: trying Jina Reader for {}", originalUrl);
         try {
             HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
@@ -400,7 +400,7 @@ public class RecipeImportController {
 
     // Falls back to Claude when the page loaded but has no JSON-LD
     private Map<String, Object> tryClaudeExtraction(Document doc, String sourceUrl) {
-        if (anthropicApiKey == null || anthropicApiKey.isBlank()) {
+        if (!claude.isConfigured()) {
             log.info("Recipe import: Anthropic API key not set, skipping Claude extraction");
             return null;
         }
@@ -428,15 +428,13 @@ public class RecipeImportController {
     private Map<String, Object> askClaude(List<ContentBlockParam> content, String model,
                                           long maxTokens, String sourceUrl) {
         try {
-            AnthropicClient client = AnthropicOkHttpClient.builder().apiKey(anthropicApiKey).build();
-            Message response = client.messages().create(
+            String raw = claude.askForJson(
                     MessageCreateParams.builder()
                             .model(model)
                             .maxTokens(maxTokens)
                             .addUserMessageOfBlockParams(content)
-                            .build()
-            );
-            String raw = jsonFromAnthropicMessage(response, "{}");
+                            .build(),
+                    "{}");
             return mapClaudeResponse(new JSONObject(raw), sourceUrl);
         } catch (Exception e) {
             log.warn("Recipe import: Claude extraction failed: {}", e.getMessage(), e);
@@ -525,22 +523,20 @@ public class RecipeImportController {
     }
 
     private JSONArray tryDetectGroupsWithClaude(List<String> ingredients) {
-        if (anthropicApiKey == null || anthropicApiKey.isBlank()) return null;
+        if (!claude.isConfigured()) return null;
         String prompt = "Given this flat list of recipe ingredients, determine if they logically split into distinct named groups (e.g. 'Dressing', 'Salad', 'Marinade', 'Sauce'). "
                 + "Return ONLY valid JSON — an array of groups, each with 'name' and 'ingredients'. Every ingredient from the input MUST appear in exactly one group. "
                 + "Example: [{\"name\":\"Pasta Salad\",\"ingredients\":[\"12 oz rotini\",\"1 cup olives\"]},{\"name\":\"Dressing\",\"ingredients\":[\"1/3 cup olive oil\"]}]. "
                 + "If all ingredients clearly belong to a single component, return []. No markdown, no explanation.\n\nIngredients:\n"
                 + String.join("\n", ingredients);
         try {
-            AnthropicClient client = AnthropicOkHttpClient.builder().apiKey(anthropicApiKey).build();
-            Message response = client.messages().create(
+            String raw = claude.askForJson(
                     MessageCreateParams.builder()
                             .model(Model.CLAUDE_HAIKU_4_5_20251001)
                             .maxTokens(2000)
                             .addUserMessage(prompt)
-                            .build()
-            );
-            String raw = jsonFromAnthropicMessage(response, "[]");
+                            .build(),
+                    "[]");
             JSONArray arr = new JSONArray(raw);
             return arr.length() > 1 ? arr : null;
         } catch (Exception e) {

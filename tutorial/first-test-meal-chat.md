@@ -1,5 +1,8 @@
 # Your First Test: Catching a Bug in the Meal Chat
 
+> **Note:** this tutorial is done, and the code has moved on since. All Claude calls now go through
+> `service/ClaudeService.java`, so the real test fakes that one class instead of the client, its builder and a static method.
+
 **Goal:** write a test that reveals a real bug in this app, watch it fail, then fix the bug and watch it pass.
 
 **Time:** about 10 minutes per step. You can stop after any step: tests never run inside the app, so a half-finished one

@@ -1,8 +1,5 @@
 package com.menuplanner.controller;
 
-import com.anthropic.client.AnthropicClient;
-import com.anthropic.client.okhttp.AnthropicOkHttpClient;
-import com.anthropic.models.messages.Message;
 import com.anthropic.models.messages.MessageCreateParams;
 import com.anthropic.models.messages.Model;
 import com.menuplanner.domain.MenuEntry;
@@ -11,11 +8,11 @@ import com.menuplanner.repository.MenuEntryRepository;
 import com.menuplanner.repository.PantryRepository;
 import com.menuplanner.repository.RecipeRepository;
 import com.menuplanner.security.AppUserDetails;
+import com.menuplanner.service.ClaudeService;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -25,8 +22,6 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.stream.Collectors;
-
-import static com.menuplanner.util.AnthropicMessageUtils.jsonFromAnthropicMessage;
 
 @RestController
 @RequestMapping("/api/shopping-list")
@@ -43,16 +38,16 @@ public class ShoppingListController {
     private final MenuEntryRepository menuEntryRepository;
     private final RecipeRepository recipeRepository;
     private final PantryRepository pantryRepository;
-
-    @Value("${anthropic.api-key:}")
-    private String anthropicApiKey;
+    private final ClaudeService claude;
 
     public ShoppingListController(MenuEntryRepository menuEntryRepository,
                                    RecipeRepository recipeRepository,
-                                   PantryRepository pantryRepository) {
+                                   PantryRepository pantryRepository,
+                                   ClaudeService claude) {
         this.menuEntryRepository = menuEntryRepository;
         this.recipeRepository = recipeRepository;
         this.pantryRepository = pantryRepository;
+        this.claude = claude;
     }
 
     record IngItem(String ingredient, String recipe, boolean pantryMatch) {}
@@ -180,7 +175,7 @@ public class ShoppingListController {
     }
 
     private List<IngItem> guessIngredientsFromNames(List<String> mealNames, Set<String> pantryKeys) {
-        if (anthropicApiKey == null || anthropicApiKey.isBlank()) return List.of();
+        if (!claude.isConfigured()) return List.of();
         StringBuilder sb = new StringBuilder();
         for (String name : mealNames) sb.append("- ").append(name).append("\n");
         String prompt = "For each meal name below, list the main ingredients someone would need to buy at the grocery store. "
@@ -190,15 +185,13 @@ public class ShoppingListController {
                 + "[{\"meal\": \"Meal Name\", \"ingredients\": [\"Ingredient 1\", \"Ingredient 2\"]}]\n\n"
                 + "Meals:\n" + sb;
         try {
-            AnthropicClient client = AnthropicOkHttpClient.builder().apiKey(anthropicApiKey).build();
-            Message response = client.messages().create(
+            String raw = claude.askForJson(
                     MessageCreateParams.builder()
                             .model(Model.CLAUDE_HAIKU_4_5_20251001)
                             .maxTokens(600)
                             .addUserMessage(prompt)
-                            .build()
-            );
-            String raw = jsonFromAnthropicMessage(response, "[]");
+                            .build(),
+                    "[]");
             JSONArray arr = new JSONArray(raw);
             List<IngItem> result = new ArrayList<>();
             for (int i = 0; i < arr.length(); i++) {
@@ -256,15 +249,13 @@ public class ShoppingListController {
                 """ + sb;
 
         try {
-            AnthropicClient client = AnthropicOkHttpClient.builder().apiKey(anthropicApiKey).build();
-            Message response = client.messages().create(
+            String raw = claude.askForJson(
                     MessageCreateParams.builder()
                             .model(Model.CLAUDE_HAIKU_4_5_20251001)
                             .maxTokens(1500)
                             .addUserMessage(prompt)
-                            .build()
-            );
-            String raw = jsonFromAnthropicMessage(response, "[]");
+                            .build(),
+                    "[]");
             return buildCategories(new JSONArray(raw), items);
         } catch (Exception e) {
             log.warn("Shopping list: Claude categorization failed: {}", e.getMessage());

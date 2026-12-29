@@ -1,15 +1,11 @@
 package com.menuplanner.service;
 
-import com.anthropic.client.AnthropicClient;
-import com.anthropic.client.okhttp.AnthropicOkHttpClient;
-import com.anthropic.models.messages.Message;
 import com.anthropic.models.messages.MessageCreateParams;
 import com.anthropic.models.messages.Model;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -17,25 +13,22 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import static com.menuplanner.util.AnthropicMessageUtils.jsonFromAnthropicMessage;
-
 @Service
 public class MealSuggestionService {
 
     private static final Logger log = LoggerFactory.getLogger(MealSuggestionService.class);
 
-    @Value("${anthropic.api-key:}")
-    private String apiKey;
+    private final ClaudeService claude;
+
+    public MealSuggestionService(ClaudeService claude) {
+        this.claude = claude;
+    }
 
     public Map<String, String> suggestMeals(
             String weekStart, String userPrompt, List<String> mealLibrary,
             Map<String, Map<String, Object>> weather,
             Map<String, String> existingMeals, String targetDate,
             List<String> recentMealNames, String householdRules) {
-
-        AnthropicClient client = AnthropicOkHttpClient.builder()
-                .apiKey(apiKey)
-                .build();
 
         boolean singleDay = targetDate != null && !targetDate.isBlank();
 
@@ -101,16 +94,14 @@ public class MealSuggestionService {
         }
         userMessage.append("\nUser's request: ").append(userPrompt);
 
-        Message response = client.messages().create(
+        String content = claude.askForJson(
                 MessageCreateParams.builder()
                         .model(Model.CLAUDE_OPUS_4_7)
                         .maxTokens(256)
                         .system(systemPrompt)
                         .addUserMessage(userMessage.toString())
-                        .build()
-        );
-
-        String content = jsonFromAnthropicMessage(response, "{}");
+                        .build(),
+                "{}");
 
         return parseJsonToMap(content);
     }
@@ -124,8 +115,6 @@ public class MealSuggestionService {
             List<Map<String, Object>> history,
             List<String> recentMealNames,
             String householdRules) {
-
-        AnthropicClient client = AnthropicOkHttpClient.builder().apiKey(apiKey).build();
 
         String systemPrompt = """
                 You are a helpful meal planning assistant. Suggest meals based on the user's actual history.
@@ -247,8 +236,7 @@ public class MealSuggestionService {
             }
         }
 
-        Message response = client.messages().create(builder.build());
-        String raw = jsonFromAnthropicMessage(response,
+        String raw = claude.askForJson(builder.build(),
                 "{\"message\":\"I couldn't generate suggestions.\",\"suggestions\":[]}");
 
         Map<String, Object> result = parseChatResponse(raw);

@@ -1,12 +1,6 @@
 package com.menuplanner.controller;
 
-import com.anthropic.client.AnthropicClient;
-import com.anthropic.client.okhttp.AnthropicOkHttpClient;
-import com.anthropic.models.messages.ContentBlock;
-import com.anthropic.models.messages.Message;
 import com.anthropic.models.messages.MessageCreateParams;
-import com.anthropic.models.messages.TextBlock;
-import com.anthropic.services.blocking.MessageService;
 import com.menuplanner.domain.AppUser;
 import com.menuplanner.domain.Household;
 import com.menuplanner.domain.Ingredient;
@@ -18,17 +12,14 @@ import com.menuplanner.repository.MenuEntryRepository;
 import com.menuplanner.repository.PantryRepository;
 import com.menuplanner.repository.RecipeRepository;
 import com.menuplanner.security.AppUserDetails;
-import org.junit.jupiter.api.AfterEach;
+import com.menuplanner.service.ClaudeService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.MockedStatic;
 import org.springframework.http.HttpStatus;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,9 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.entry;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.RETURNS_SELF;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 /** Uses a fake Claude and fake repositories, so no API key, internet or database is needed. */
@@ -54,24 +43,13 @@ class ShoppingListControllerTest {
     private final List<MenuEntry> plannedMeals = new ArrayList<>();
     private final Household household = new Household();
 
-    private final ShoppingListController controller = new ShoppingListController(menuEntries, recipes, pantry);
-    private final MessageService claudeMessages = mock(MessageService.class);
-    private MockedStatic<AnthropicOkHttpClient> okHttp;
+    private final ClaudeService claude = mock(ClaudeService.class);
+    private final ShoppingListController controller =
+            new ShoppingListController(menuEntries, recipes, pantry, claude);
 
     @BeforeEach
-    void useFakeClaude() {
-        AnthropicClient client = mock(AnthropicClient.class);
-        when(client.messages()).thenReturn(claudeMessages);
-        AnthropicOkHttpClient.Builder builder = mock(AnthropicOkHttpClient.Builder.class, RETURNS_SELF);
-        when(builder.build()).thenReturn(client);
-        okHttp = mockStatic(AnthropicOkHttpClient.class);
-        okHttp.when(AnthropicOkHttpClient::builder).thenReturn(builder);
-        setApiKey("test-key");
-    }
-
-    @AfterEach
-    void stopFakingClaude() {
-        okHttp.close();
+    void giveClaudeAnApiKey() {
+        when(claude.isConfigured()).thenReturn(true);
     }
 
     @BeforeEach
@@ -141,7 +119,7 @@ class ShoppingListControllerTest {
 
     @Test
     void listsMealsWithoutRecipesWhenApiKeyIsMissing() {
-        setApiKey("");
+        removeApiKey();
         planMeal("Tacos");
 
         assertThat(shoppingList())
@@ -195,26 +173,18 @@ class ShoppingListControllerTest {
         when(recipes.findByMeal(planMeal(name))).thenReturn(Optional.of(recipe));
     }
 
-    private void setApiKey(String key) {
-        ReflectionTestUtils.setField(controller, "anthropicApiKey", key);
+    private void removeApiKey() {
+        when(claude.isConfigured()).thenReturn(false);
     }
 
     /** Claude gives these replies in order, one per request. */
     private void claudeReplies(String... texts) {
-        List<Message> replies = Arrays.stream(texts).map(ShoppingListControllerTest::message).toList();
-        var stub = when(claudeMessages.create(any(MessageCreateParams.class)));
-        for (Message reply : replies) stub = stub.thenReturn(reply);
+        var stub = when(claude.askForJson(any(MessageCreateParams.class), any()));
+        for (String text : texts) stub = stub.thenReturn(text);
     }
 
     private void claudeFails() {
-        when(claudeMessages.create(any(MessageCreateParams.class))).thenThrow(new RuntimeException("Claude is down"));
-    }
-
-    private static Message message(String text) {
-        Message message = mock(Message.class);
-        when(message.content()).thenReturn(List.of(
-                ContentBlock.ofText(TextBlock.builder().text(text).citations(List.of()).build())));
-        return message;
+        when(claude.askForJson(any(MessageCreateParams.class), any())).thenThrow(new RuntimeException("Claude is down"));
     }
 
     @SuppressWarnings("unchecked")

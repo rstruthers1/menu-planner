@@ -1,14 +1,9 @@
 package com.menuplanner.controller;
 
-import com.anthropic.client.AnthropicClient;
-import com.anthropic.client.okhttp.AnthropicOkHttpClient;
-import com.anthropic.models.messages.ContentBlock;
 import com.anthropic.models.messages.ContentBlockParam;
-import com.anthropic.models.messages.Message;
 import com.anthropic.models.messages.MessageCreateParams;
-import com.anthropic.models.messages.TextBlock;
-import com.anthropic.services.blocking.MessageService;
 import com.menuplanner.controller.RecipeImportController.RecipeImportException;
+import com.menuplanner.service.ClaudeService;
 import com.sun.net.httpserver.HttpServer;
 import org.json.JSONObject;
 import org.junit.jupiter.api.AfterEach;
@@ -16,8 +11,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.mockito.MockedStatic;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.io.IOException;
 import java.net.InetAddress;
@@ -30,9 +23,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.RETURNS_SELF;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -49,24 +40,12 @@ class RecipeImportControllerTest {
             }
             """;
 
-    private final RecipeImportController controller = new RecipeImportController();
-    private final MessageService claudeMessages = mock(MessageService.class);
-    private MockedStatic<AnthropicOkHttpClient> okHttp;
+    private final ClaudeService claude = mock(ClaudeService.class);
+    private final RecipeImportController controller = new RecipeImportController(claude);
 
     @BeforeEach
-    void useFakeClaude() {
-        AnthropicClient client = mock(AnthropicClient.class);
-        when(client.messages()).thenReturn(claudeMessages);
-        AnthropicOkHttpClient.Builder builder = mock(AnthropicOkHttpClient.Builder.class, RETURNS_SELF);
-        when(builder.build()).thenReturn(client);
-        okHttp = mockStatic(AnthropicOkHttpClient.class);
-        okHttp.when(AnthropicOkHttpClient::builder).thenReturn(builder);
-        setApiKey("test-key");
-    }
-
-    @AfterEach
-    void stopFakingClaude() {
-        okHttp.close();
+    void giveClaudeAnApiKey() {
+        when(claude.isConfigured()).thenReturn(true);
     }
 
     @Nested
@@ -104,7 +83,7 @@ class RecipeImportControllerTest {
 
         @Test
         void explainsWhenApiKeyIsMissing() {
-            setApiKey("");
+            removeApiKey();
 
             assertErrorCode("NO_API_KEY", () -> importText("Squash Soup"));
         }
@@ -162,7 +141,7 @@ class RecipeImportControllerTest {
 
         @Test
         void explainsWhenApiKeyIsMissing() {
-            setApiKey("");
+            removeApiKey();
 
             assertErrorCode("NO_API_KEY", () -> importPhotos(List.of("page1")));
         }
@@ -199,7 +178,7 @@ class RecipeImportControllerTest {
 
         @Test
         void readsRecipeDataBuiltIntoThePage() {
-            setApiKey(""); // shows that Claude isn't needed for these pages
+            removeApiKey(); // shows that Claude isn't needed for these pages
             siteReturns(200, "text/html", """
                     <html><head><script type="application/ld+json">
                     {
@@ -269,20 +248,17 @@ class RecipeImportControllerTest {
         }
     }
 
-    private void setApiKey(String key) {
-        ReflectionTestUtils.setField(controller, "anthropicApiKey", key);
+    private void removeApiKey() {
+        when(claude.isConfigured()).thenReturn(false);
     }
 
     private void claudeReplies(String text) {
-        Message reply = mock(Message.class);
-        when(reply.content()).thenReturn(List.of(
-                ContentBlock.ofText(TextBlock.builder().text(text).citations(List.of()).build())));
-        when(claudeMessages.create(any(MessageCreateParams.class))).thenReturn(reply);
+        when(claude.askForJson(any(MessageCreateParams.class), any())).thenReturn(text);
     }
 
     private List<ContentBlockParam> contentSentToClaude() {
         ArgumentCaptor<MessageCreateParams> request = ArgumentCaptor.forClass(MessageCreateParams.class);
-        verify(claudeMessages).create(request.capture());
+        verify(claude).askForJson(request.capture(), any());
         return request.getValue().messages().get(0).content().asBlockParams();
     }
 

@@ -1,5 +1,8 @@
 # Feature: Read a Recipe from a Photo
 
+> **Note:** Steps 1 and 2 are done, and that code has moved on since. `askClaude()` now sends its request through
+> `service/ClaudeService.java`. Carry on from Step 3, which hasn't changed.
+
 **Goal:** skip the "turn the photo into text" step. You choose one or more photos of a cookbook page, click a button, and
 the app fills in the recipe form for you to review.
 
