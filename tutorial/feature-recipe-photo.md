@@ -351,7 +351,8 @@ just above `const handleSubmit`. Replace it with these three functions:
 `handleImport` (the URL one) stays as it is, because it also fills in `sourceUrl`.
 
 **Checkpoint:** the file saves, and the terminal running `npm run dev` shows no errors. Nothing looks different in the
-browser yet.
+browser yet. Now paste some recipe text and click **Read recipe**: it should still fill in the form. It's worth trying,
+because 3d changed the code behind it.
 
 ---
 
