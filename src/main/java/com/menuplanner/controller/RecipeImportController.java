@@ -2,9 +2,7 @@ package com.menuplanner.controller;
 
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
-import com.anthropic.models.messages.Message;
-import com.anthropic.models.messages.MessageCreateParams;
-import com.anthropic.models.messages.Model;
+import com.anthropic.models.messages.*;
 import com.menuplanner.security.AppUserDetails;
 import org.jsoup.Connection;
 import org.jsoup.Jsoup;
@@ -41,6 +39,29 @@ public class RecipeImportController {
 
     private static final Logger log = LoggerFactory.getLogger(RecipeImportController.class);
 
+    private static final String RECIPE_PROMPT = """
+            Extract the recipe from the text or photos provided.
+            Return ONLY valid JSON with no markdown, no explanation — just the JSON object:
+            {
+              "name": "Recipe name",
+              "servings": 4,
+              "ingredients": ["1 cup flour", "2 eggs"],
+              "ingredientGroups": [
+                { "name": "Dressing", "ingredients": ["1 tbsp olive oil"] },
+                { "name": "Salad", "ingredients": ["4 cups romaine"] }
+              ],
+              "instructions": "Step 1...\\n\\nStep 2...",
+              "prepTime": "15 minutes",
+              "cookTime": "30 minutes",
+              "description": "Brief description of the dish"
+            }
+            Rules:
+            - Omit any field you cannot find.
+            - Include ingredientGroups only if the recipe has distinct named sections (e.g. "For the sauce:", "Dressing:"). If all ingredients are one flat list, omit ingredientGroups.
+            - The "ingredients" field should always be the complete flat list regardless.
+            - If there is no recipe, return {}.
+            """;
+
     @Value("${anthropic.api-key:}")
     private String anthropicApiKey;
 
@@ -71,6 +92,7 @@ public class RecipeImportController {
                     .timeout(10_000)
                     .followRedirects(true)
                     .ignoreHttpErrors(true)
+                    .ignoreContentType(true)
                     .execute();
             body = response.body();
         } catch (MalformedURLException e) {
@@ -194,6 +216,45 @@ public class RecipeImportController {
             throw new RecipeImportException("NO_RECIPE_DATA",
                     "Couldn't find a recipe in that text.",
                     "Check that the ingredients and steps are included, then try again.");
+        }
+        return result;
+    }
+
+    @PostMapping("/import-image")
+    public Map<String, Object> importRecipeImage(@RequestBody Map<String, List<String>> body) {
+        List<String> images = body.getOrDefault("images", List.of());
+        if (images.isEmpty() || images.size() > 4) {
+            throw new RecipeImportException("BAD_IMAGES",
+                    "Choose 1 to 4 photos.",
+                    "Use one photo per page of the recipe.");
+        }
+        if (anthropicApiKey == null || anthropicApiKey.isBlank()) {
+            throw new RecipeImportException("NO_API_KEY",
+                    "Recipe reading isn't set up on this server.",
+                    "Fill in the fields by hand for now.");
+        }
+
+        log.info("Recipe import: sending {} photo(s) to Claude", images.size());
+        List<ContentBlockParam> content = new ArrayList<>();
+        for (String base64 : images) {
+            content.add(ContentBlockParam.ofImage(ImageBlockParam.builder()
+                    .source(Base64ImageSource.builder()
+                            .mediaType(Base64ImageSource.MediaType.IMAGE_JPEG)
+                            .data(base64)
+                            .build())
+                    .build()));
+        }
+        content.add(textBlock(RECIPE_PROMPT + """
+
+                The photos are pages of one recipe, in order.
+                Copy amounts exactly as printed. If an amount is unreadable, write [unreadable] instead of guessing.
+                """));
+
+        Map<String, Object> result = askClaude(content, "claude-haiku-5-5", 8000, null);
+        if (result == null) {
+            throw new RecipeImportException("NO_RECIPE_DATA",
+                    "Couldn't read a recipe from that photo.",
+                    "Try a sharper, well-lit photo taken straight on.");
         }
         return result;
     }
@@ -352,39 +413,27 @@ public class RecipeImportController {
         return extractWithClaude(pageText, sourceUrl);
     }
 
+
+
     private Map<String, Object> extractWithClaude(String pageText, String sourceUrl) {
         log.info("Recipe import: sending {} chars to Claude for {}", pageText.length(), sourceUrl);
-        String prompt = """
-                Extract the recipe from the following webpage text.
-                Return ONLY valid JSON with no markdown, no explanation — just the JSON object:
-                {
-                  "name": "Recipe name",
-                  "servings": 4,
-                  "ingredients": ["1 cup flour", "2 eggs"],
-                  "ingredientGroups": [
-                    { "name": "Dressing", "ingredients": ["1 tbsp olive oil"] },
-                    { "name": "Salad", "ingredients": ["4 cups romaine"] }
-                  ],
-                  "instructions": "Step 1...\\n\\nStep 2...",
-                  "prepTime": "15 minutes",
-                  "cookTime": "30 minutes",
-                  "description": "Brief description of the dish"
-                }
-                Rules:
-                - Omit any field you cannot find.
-                - Include ingredientGroups only if the recipe has distinct named sections (e.g. "For the sauce:", "Dressing:"). If all ingredients are one flat list, omit ingredientGroups.
-                - The "ingredients" field should always be the complete flat list regardless.
-                - If there is no recipe on this page, return {}.
+        List<ContentBlockParam> content = List.of(textBlock(RECIPE_PROMPT + "\nText:\n" + pageText));
+        return askClaude(content, "claude-haiku-4-5-20251001", 4000, sourceUrl);
+    }
 
-                Page text:
-                """ + pageText;
+    private ContentBlockParam textBlock(String text) {
+        return ContentBlockParam.ofText(TextBlockParam.builder().text(text).build());
+    }
+
+    private Map<String, Object> askClaude(List<ContentBlockParam> content, String model,
+                                          long maxTokens, String sourceUrl) {
         try {
             AnthropicClient client = AnthropicOkHttpClient.builder().apiKey(anthropicApiKey).build();
             Message response = client.messages().create(
                     MessageCreateParams.builder()
-                            .model(Model.CLAUDE_HAIKU_4_5_20251001)
-                            .maxTokens(1500)
-                            .addUserMessage(prompt)
+                            .model(model)
+                            .maxTokens(maxTokens)
+                            .addUserMessageOfBlockParams(content)
                             .build()
             );
             String raw = jsonFromAnthropicMessage(response, "{}");
