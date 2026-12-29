@@ -317,7 +317,7 @@ public class MealSuggestionService {
             result.put("suggestions", suggestions);
             return result;
         } catch (Exception e) {
-            return Map.of("message", raw, "suggestions", List.of());
+            return Map.of("message", raw, "suggestions", new ArrayList<>());
         }
     }
 
