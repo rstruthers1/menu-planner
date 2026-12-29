@@ -2,7 +2,6 @@ package com.menuplanner.controller;
 
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
-import com.anthropic.models.messages.ContentBlock;
 import com.anthropic.models.messages.Message;
 import com.anthropic.models.messages.MessageCreateParams;
 import com.anthropic.models.messages.Model;
@@ -33,6 +32,8 @@ import java.time.Duration;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import static com.menuplanner.util.AnthropicMessageUtils.jsonFromAnthropicMessage;
 
 @RestController
 @RequestMapping("/api/recipes")
@@ -386,15 +387,7 @@ public class RecipeImportController {
                             .addUserMessage(prompt)
                             .build()
             );
-            String raw = response.content().stream()
-                    .filter(ContentBlock::isText)
-                    .map(b -> b.asText().text())
-                    .findFirst()
-                    .orElse("{}");
-            raw = raw.trim();
-            if (raw.startsWith("```")) {
-                raw = raw.replaceAll("^```[a-z]*\\n?", "").replaceAll("```$", "").trim();
-            }
+            String raw = jsonFromAnthropicMessage(response, "{}");
             return mapClaudeResponse(new JSONObject(raw), sourceUrl);
         } catch (Exception e) {
             log.warn("Recipe import: Claude extraction failed: {}", e.getMessage(), e);
@@ -498,11 +491,7 @@ public class RecipeImportController {
                             .addUserMessage(prompt)
                             .build()
             );
-            String raw = response.content().stream()
-                    .filter(ContentBlock::isText)
-                    .map(b -> b.asText().text())
-                    .findFirst().orElse("[]").trim();
-            if (raw.startsWith("```")) raw = raw.replaceAll("^```[a-z]*\\n?", "").replaceAll("```$", "").trim();
+            String raw = jsonFromAnthropicMessage(response, "[]");
             JSONArray arr = new JSONArray(raw);
             return arr.length() > 1 ? arr : null;
         } catch (Exception e) {

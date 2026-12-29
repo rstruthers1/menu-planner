@@ -2,7 +2,6 @@ package com.menuplanner.controller;
 
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
-import com.anthropic.models.messages.ContentBlock;
 import com.anthropic.models.messages.Message;
 import com.anthropic.models.messages.MessageCreateParams;
 import com.anthropic.models.messages.Model;
@@ -26,6 +25,8 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.stream.Collectors;
+
+import static com.menuplanner.util.AnthropicMessageUtils.jsonFromAnthropicMessage;
 
 @RestController
 @RequestMapping("/api/shopping-list")
@@ -197,11 +198,7 @@ public class ShoppingListController {
                             .addUserMessage(prompt)
                             .build()
             );
-            String raw = response.content().stream()
-                    .filter(ContentBlock::isText)
-                    .map(b -> b.asText().text())
-                    .findFirst().orElse("[]").trim();
-            if (raw.startsWith("```")) raw = raw.replaceAll("^```[a-z]*\\n?", "").replaceAll("```$", "").trim();
+            String raw = jsonFromAnthropicMessage(response, "[]");
             JSONArray arr = new JSONArray(raw);
             List<IngItem> result = new ArrayList<>();
             for (int i = 0; i < arr.length(); i++) {
@@ -267,15 +264,7 @@ public class ShoppingListController {
                             .addUserMessage(prompt)
                             .build()
             );
-            String raw = response.content().stream()
-                    .filter(ContentBlock::isText)
-                    .map(b -> b.asText().text())
-                    .findFirst()
-                    .orElse("[]");
-            raw = raw.trim();
-            if (raw.startsWith("```")) {
-                raw = raw.replaceAll("^```[a-z]*\\n?", "").replaceAll("```$", "").trim();
-            }
+            String raw = jsonFromAnthropicMessage(response, "[]");
             return buildCategories(new JSONArray(raw), items);
         } catch (Exception e) {
             log.warn("Shopping list: Claude categorization failed: {}", e.getMessage());

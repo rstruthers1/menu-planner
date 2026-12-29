@@ -2,7 +2,6 @@ package com.menuplanner.service;
 
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
-import com.anthropic.models.messages.ContentBlock;
 import com.anthropic.models.messages.Message;
 import com.anthropic.models.messages.MessageCreateParams;
 import com.anthropic.models.messages.Model;
@@ -17,6 +16,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
+import static com.menuplanner.util.AnthropicMessageUtils.jsonFromAnthropicMessage;
 
 @Service
 public class MealSuggestionService {
@@ -109,11 +110,7 @@ public class MealSuggestionService {
                         .build()
         );
 
-        String content = response.content().stream()
-                .filter(ContentBlock::isText)
-                .map(b -> b.asText().text())
-                .findFirst()
-                .orElse("{}");
+        String content = jsonFromAnthropicMessage(response, "{}");
 
         return parseJsonToMap(content);
     }
@@ -251,11 +248,8 @@ public class MealSuggestionService {
         }
 
         Message response = client.messages().create(builder.build());
-        String raw = response.content().stream()
-                .filter(ContentBlock::isText)
-                .map(b -> b.asText().text())
-                .findFirst()
-                .orElse("{\"message\":\"I couldn't generate suggestions.\",\"suggestions\":[]}");
+        String raw = jsonFromAnthropicMessage(response,
+                "{\"message\":\"I couldn't generate suggestions.\",\"suggestions\":[]}");
 
         Map<String, Object> result = parseChatResponse(raw);
 
@@ -306,11 +300,7 @@ public class MealSuggestionService {
 
     private Map<String, Object> parseChatResponse(String raw) {
         try {
-            String cleaned = raw.trim();
-            if (cleaned.startsWith("```")) {
-                cleaned = cleaned.replaceAll("^```[a-z]*\\n?", "").replaceAll("```$", "").trim();
-            }
-            JSONObject obj = new JSONObject(cleaned);
+            JSONObject obj = new JSONObject(raw);
             List<Map<String, String>> suggestions = new ArrayList<>();
             JSONArray arr = obj.optJSONArray("suggestions");
             if (arr != null) {
@@ -333,11 +323,7 @@ public class MealSuggestionService {
 
     private Map<String, String> parseJsonToMap(String json) {
         Map<String, String> result = new LinkedHashMap<>();
-        String cleaned = json.trim();
-        if (cleaned.startsWith("```")) {
-            cleaned = cleaned.replaceAll("^```[a-z]*\\n?", "").replaceAll("```$", "").trim();
-        }
-        cleaned = cleaned.replaceAll("^\\{", "").replaceAll("\\}$", "").trim();
+        String cleaned = json.replaceAll("^\\{", "").replaceAll("\\}$", "").trim();
         if (cleaned.isEmpty()) return result;
         for (String pair : cleaned.split(",(?=\\s*\"\\d{4}-\\d{2}-\\d{2}\")")) {
             String[] kv = pair.split(":\\s*", 2);

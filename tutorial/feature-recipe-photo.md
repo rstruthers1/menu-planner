@@ -36,7 +36,7 @@ not the first, so we'll split them.
 Find this line near the top:
 
 ```java
-import com.anthropic.models.messages.ContentBlock;
+import com.anthropic.client.okhttp.AnthropicOkHttpClient;
 ```
 
 Just **below** it, add:
@@ -98,15 +98,7 @@ Find `private Map<String, Object> extractWithClaude(` (around line 358). Select 
                             .addUserMessageOfBlockParams(content)
                             .build()
             );
-            String raw = response.content().stream()
-                    .filter(ContentBlock::isText)
-                    .map(b -> b.asText().text())
-                    .findFirst()
-                    .orElse("{}");
-            raw = raw.trim();
-            if (raw.startsWith("```")) {
-                raw = raw.replaceAll("^```[a-z]*\\n?", "").replaceAll("```$", "").trim();
-            }
+            String raw = jsonFromAnthropicMessage(response, "{}");
             return mapClaudeResponse(new JSONObject(raw), sourceUrl);
         } catch (Exception e) {
             log.warn("Recipe import: Claude extraction failed: {}", e.getMessage(), e);
@@ -120,6 +112,8 @@ Find `private Map<String, Object> extractWithClaude(` (around line 358). Select 
 - `RECIPE_PROMPT` is the same prompt as before, moved into a constant so that text and photos can share it.
 - `askClaude()` is the same Claude call as before, but it takes a **list of content blocks**. A block can be text or an
   image. That's the whole trick behind this feature.
+- `jsonFromAnthropicMessage()` is the shared helper in `util/AnthropicMessageUtils.java`. It pulls the JSON text out of
+  Claude's reply.
 - `maxTokens` went from 1500 to 4000. This is the most Claude may write back. At 1500, a long recipe could get cut off
   halfway, and you'd see "Couldn't find a recipe" even though the recipe was fine.
 
