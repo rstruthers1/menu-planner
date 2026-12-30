@@ -41,32 +41,38 @@ Locally, `docker-compose.yml` gives you a disposable Postgres container. In prod
 
 ### ✅ Checkpoint
 
-The deploy finishes and DigitalOcean gives you a `*.ondigitalocean.app` URL. Loading it shows the login screen. Don't try to log in yet — there's no account in the production database until Lecture 5.4.
+The deploy finishes and DigitalOcean gives you a `*.ondigitalocean.app` URL. Loading it shows the login screen. Don't try to log in yet — neither of you has a password in the production database until Lecture 5.4.
 
-## Lecture 5.4 — Creating your account without ever committing a password hash
+## Lecture 5.4 — Setting up both accounts without ever committing a password hash
 
 This is the step that makes "no real BCrypt hash in the public repo" actually true, not just a policy on paper.
 
 ### 🎯 Try it yourself
 
-1. Generate a BCrypt hash of your real password *locally* (never send your real password to a script you haven't read):
-   ```java
-   // scratch code, run once, don't commit it
-   System.out.println(new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder().encode("your-real-password"));
-   ```
-2. Connect to the production database directly (DigitalOcean's dashboard gives you a connection string usable with `psql`) and insert your household and user row by hand:
+1. Make a hash for each password with the tool from Lecture 4.5. In IntelliJ, open `MakePasswordHash` and click the green arrow beside `main`. It checks the password rules, and nothing is saved. Joe can type his own in, so you never need to know it. Copy each hash, then close the Run tab, because the password shows there.
+
+   Save both passwords in a password manager now, before you forget them.
+2. Connect to the production database directly (DigitalOcean's dashboard gives you a connection string usable with `psql`). When the app first started, `HouseholdSeeder` created your household and an empty row for each of you. Check that they're there:
    ```sql
-   INSERT INTO household (name) VALUES ('Struthers');
-   INSERT INTO app_user (name, email, password_hash, household_id, admin)
-   VALUES ('Rachel', 'your-email@example.com', '<bcrypt-hash-from-step-1>',
-           (SELECT id FROM household WHERE name = 'Struthers'), true);
+   SELECT u.id, u.name, u.email, h.name AS household
+   FROM app_user u JOIN household h ON h.id = u.household_id;
    ```
-   Adjust column names to match your actual `AppUser`/`Household` schema if they differ.
-3. Log in through the real production URL with that email/password.
+   You should see exactly two rows, Rachel and Joe, both in Struthers, with no email yet. If you see anything else, stop and sort that out first.
+3. Fill in both rows. Use each email exactly as you'll type it when you log in, because capital letters count:
+   ```sql
+   UPDATE app_user SET email = 'your-email@example.com', password_hash = '<your-bcrypt-hash>', admin = true
+   WHERE name = 'Rachel';
+   UPDATE app_user SET email = 'joes-email@example.com', password_hash = '<joes-bcrypt-hash>'
+   WHERE name = 'Joe';
+   ```
+   Each one should answer `UPDATE 1`. Don't `INSERT` a new household or new users here. A second "Struthers" household would stop the app from starting.
+
+   Don't turn sign-up on for Joe, not even briefly. While it's on, anyone could use it.
+4. Log in through the real production URL with your email and password, then have Joe try his.
 
 ### ✅ Checkpoint
 
-You're logged into the production app, on the production database, and at no point did a real password or hash touch a file that got committed to git.
+You can both log in to the production app, there are no other accounts in the database, and at no point did a real password or hash touch a file that got committed to git.
 
 ---
 

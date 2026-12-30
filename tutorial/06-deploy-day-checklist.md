@@ -28,6 +28,11 @@ This is the single-page version of everything above — print it mentally, run t
 ## Security ([Section 4](04-security-hardening.md))
 
 - [ ] `ALLOW_REGISTRATION` flag exists and defaults to `false`; `/api/auth/register` returns 403 when unset
+- [ ] The login screen has no sign-up option
+- [ ] Login stops after 5 wrong passwords
+- [ ] Both passwords were made with `MakePasswordHash`, so they passed the rules
+- [ ] You've practiced the break-glass password reset on your own computer ([Lecture 7.5](07-post-deploy-and-ongoing.md))
+- [ ] Your DigitalOcean and GitHub accounts have two-factor login, with the recovery codes saved somewhere safe
 - [ ] Confirmed no `CorsConfigurationSource`/`@CrossOrigin` was added unnecessarily (single-origin deploy doesn't need it)
 - [ ] Swagger disabled in production: `springdoc.api-docs.enabled: false` and `springdoc.swagger-ui.enabled: false` in `application-prod.yaml`; `/swagger-ui.html` returns 404 on the live site
 
@@ -36,7 +41,7 @@ This is the single-page version of everything above — print it mentally, run t
 - [ ] DigitalOcean managed Postgres cluster provisioned
 - [ ] App Platform service connected to GitHub `main`, build/run commands confirmed against actual build output
 - [ ] All environment variables set in the DO dashboard *before* first deploy: `SPRING_PROFILES_ACTIVE`, `JWT_SECRET`, `SPRING_DATASOURCE_*`, `ANTHROPIC_API_KEY`, `JINA_API_KEY`
-- [ ] Your own account created via direct SQL insert against the production database — no real password hash ever committed
+- [ ] Your account and Joe's set up directly in the production database, and no other accounts exist — no real password hash ever committed
 
 ## The one question to ask yourself before clicking deploy
 

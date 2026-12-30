@@ -8,7 +8,8 @@
 
 Right after deploy, before you tell Joe it's ready, walk through the app exactly as a real user would — this catches the class of bug that only shows up in production configuration, not in code:
 
-- [ ] Log in with the account you created in Lecture 5.4
+- [ ] Log in with the account you set up in Lecture 5.4
+- [ ] Log out and confirm the login screen has no sign-up option
 - [ ] Load the week planner — does weather data show up? (This confirms the Open-Meteo outbound call works from DigitalOcean's network, not just your home network.)
 - [ ] Add a meal, add a recipe with ingredients, confirm it saves and reloads correctly
 - [ ] Trigger an AI suggestion — confirms `ANTHROPIC_API_KEY` actually made it into the running container correctly, not just into the DO dashboard
@@ -31,6 +32,55 @@ You don't need a monitoring dashboard or on-call rotation for an app two people 
 - Glance at DigitalOcean's billing page occasionally — a runaway Anthropic API cost (e.g., an infinite retry loop calling Claude) would show up there before anywhere else
 - Confirm the managed Postgres backup settings still match what you decided in Section 2 — DigitalOcean's dashboard shows retention window and last backup timestamp
 - When you eventually build the household-invite flow, that's the natural time to flip `ALLOW_REGISTRATION` handling from "env flag, mostly off" to something more permanent — worth a note in your project backlog now so it doesn't get forgotten once the app just works
+
+## Lecture 7.5 — Break glass: resetting a forgotten password
+
+If you or Joe forget a password, you can always get back in, as long as you can get into your **DigitalOcean account**. There's no "forgot password" page on purpose: it would be one more thing for a stranger to attack.
+
+### 🚨 The steps
+
+1. **Got "Too many tries"?** Wait 15 minutes, or restart the app from DigitalOcean. You may not need a reset at all.
+2. **Make a new hash.** In IntelliJ, open `MakePasswordHash`, click the green arrow beside `main`, and type the new password. Save it in your password manager, then copy the hash.
+3. **Connect to the live database**, the same way as in Lecture 5.4. If it won't connect, check that your computer is allowed under the database's **Trusted Sources** in DigitalOcean.
+4. **Find the account**, in case you've forgotten the email too:
+
+```sql
+SELECT name, email FROM app_user ORDER BY name;
+```
+
+5. **Set the new password:**
+
+```sql
+UPDATE app_user SET password_hash = '<the-new-hash>' WHERE email = '<the-email>';
+```
+
+   It should answer `UPDATE 1`. If it says `UPDATE 0`, the email doesn't match exactly, and nothing changed.
+
+6. **Log in** with the new password.
+
+**If you think someone else knew the old password**, also change `JWT_SECRET` (Lecture 7.3). A login lasts 30 days, so changing the password alone doesn't log anyone out.
+
+### 🎯 Try it yourself
+
+Practice on your own computer before you go live, so it isn't new to you when you're locked out. Do steps 2 to 6, but connect to your local database for step 3:
+
+```powershell
+docker compose exec postgres psql -U menu_user -d menu_planner
+```
+
+This changes the password you use on your own computer, so save the new one. Type `\q` to leave the database.
+
+### ✅ Checkpoint
+
+You logged in on your own computer with the new password.
+
+### Keep the spare key safe
+
+The one thing that could really lock you out is losing your DigitalOcean account, so:
+
+- [ ] Turn on two-factor login for DigitalOcean, and save its recovery codes somewhere other than your phone
+- [ ] Protect the email address on that account the same way, because it can reset everything else
+- [ ] Make sure Joe knows where these steps and the recovery codes are
 
 ## Course complete
 
