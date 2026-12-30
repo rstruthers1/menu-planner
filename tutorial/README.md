@@ -20,9 +20,9 @@ You, Rachel — comfortable full-stack, but this is your first time taking one o
 
 Like a video course, but text: each file below is a "section" containing a few short "lectures." Each lecture ends with a **Try it yourself** (a real, scoped task in this repo) and a **Checkpoint** (how to know you got it right). Do them in order — later sections assume earlier ones are done.
 
-| # | Section | Time | Status |
-|---|---------|------|--------|
-| 1 | [Configuration & Secrets](01-configuration-and-secrets.md) | ~25 min | Not started |
+| # | Section | Time | Status      |
+|---|---------|------|-------------|
+| 1 | [Configuration & Secrets](01-configuration-and-secrets.md) | ~25 min | Done        |
 | 2 | [Database & Migrations](02-database-and-migrations.md) | ~20 min | Not started |
 | 3 | [Packaging Frontend + Backend Together](03-packaging-frontend-and-backend.md) | ~20 min | Not started |
 | 4 | [Security Hardening](04-security-hardening.md) | ~60 min, in short lectures | Not started |

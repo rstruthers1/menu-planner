@@ -44,62 +44,29 @@ Locally, this "just works" because `IF NOT EXISTS` makes the `ALTER TABLE` calls
 - You can't look at `db/changelog/` and know the real current schema — you'd also have to read `HouseholdSeeder`.
 - A managed production Postgres database (Section 5) is not something you want a `CommandLineRunner` doing ad-hoc `ALTER TABLE` calls against on every deploy — one typo away from a bad time, with no rollback path the way a Liquibase changeset has.
 
-## Lecture 2.2 — Taking the database changes out of the seeder
+## Lecture 2.2 — Retiring the household seeder
 
-`HouseholdSeeder` adds columns, fills in missing households and even deletes duplicate menu entries, every time the app starts. All of that was needed once. Now Liquibase creates those columns (they're in `001-initial-schema.sql`), and saving a menu entry already prevents duplicates.
+Every time the app starts, `HouseholdSeeder` adds columns, tidies up old rows, and makes sure the "Struthers" household and rows for Rachel and Joe exist. None of that is needed anymore:
+
+- **The columns** are created by Liquibase, in `001-initial-schema.sql`.
+- **The tidying up** is done, and saving a menu entry already prevents duplicates.
+- **The household and people** are already in your database. The live site gets them when you copy your data over in Lecture 5.3.
 
 ### 🎯 Try it yourself
 
-Replace everything in `src/main/java/com/menuplanner/util/HouseholdSeeder.java` with:
-
-```java
-package com.menuplanner.util;
-
-import com.menuplanner.domain.AppUser;
-import com.menuplanner.domain.Household;
-import com.menuplanner.repository.AppUserRepository;
-import com.menuplanner.repository.HouseholdRepository;
-import org.springframework.boot.CommandLineRunner;
-import org.springframework.stereotype.Component;
-
-@Component
-public class HouseholdSeeder implements CommandLineRunner {
-
-    private final HouseholdRepository householdRepository;
-    private final AppUserRepository appUserRepository;
-
-    public HouseholdSeeder(HouseholdRepository householdRepository,
-                           AppUserRepository appUserRepository) {
-        this.householdRepository = householdRepository;
-        this.appUserRepository = appUserRepository;
-    }
-
-    @Override
-    public void run(String... args) {
-        Household struthers = householdRepository.findByName("Struthers")
-                .orElseGet(() -> {
-                    Household h = new Household();
-                    h.setName("Struthers");
-                    return householdRepository.save(h);
-                });
-
-        addPersonIfMissing("Rachel", struthers);
-        addPersonIfMissing("Joe", struthers);
-    }
-
-    private void addPersonIfMissing(String name, Household household) {
-        if (appUserRepository.existsByNameAndHousehold(name, household)) return;
-        AppUser person = new AppUser();
-        person.setName(name);
-        person.setHousehold(household);
-        appUserRepository.save(person);
-    }
-}
-```
+Delete `src/main/java/com/menuplanner/util/HouseholdSeeder.java`. This doesn't remove anything from your database.
 
 ### ✅ Checkpoint
 
-Restart the backend. It starts cleanly, and your meals, recipes and past menus are all still there.
+Restart the backend. It starts cleanly, you can log in, and your meals, recipes and past menus are all still there.
+
+**If you ever start with an empty database** instead of a copy, add the household yourself after the app has started once:
+
+```sql
+INSERT INTO household (name) VALUES ('Struthers');
+```
+
+Don't run this on a database that already has your data, or you'll have two.
 
 ## Lecture 2.3 — Retiring the old data loaders
 
