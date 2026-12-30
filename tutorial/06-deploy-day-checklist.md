@@ -21,9 +21,10 @@ This is the single-page version of everything above — print it mentally, run t
 
 ## Build ([Section 3](03-packaging-frontend-and-backend.md))
 
-- [ ] `mvn package` produces a JAR containing the built React app under `static/`
-- [ ] Running that JAR standalone (`java -jar ...`, Postgres up) serves the real app at `/`, no Vite dev server involved
-- [ ] `<java.version>` explicitly set in `pom.xml`
+- [ ] `<java.version>` is set to 17 in `pom.xml`
+- [ ] `docker build -t menu-planner .` finishes, which means your tests passed too
+- [ ] Running that build (Lecture 3.6) shows the login screen at `http://localhost:8080` without Vite, and you can log in
+- [ ] `Dockerfile`, `.dockerignore` and the refreshed `frontend/package-lock.json` are pushed to GitHub
 
 ## Security ([Section 4](04-security-hardening.md))
 
@@ -39,7 +40,7 @@ This is the single-page version of everything above — print it mentally, run t
 ## Host setup ([Section 5](05-choosing-and-configuring-a-host.md))
 
 - [ ] DigitalOcean managed Postgres cluster provisioned
-- [ ] App Platform service connected to GitHub `main`, build/run commands confirmed against actual build output
+- [ ] App Platform service connected to GitHub `main`, building from the `Dockerfile`, with HTTP port 8080
 - [ ] All environment variables set in the DO dashboard *before* first deploy: `SPRING_PROFILES_ACTIVE`, `JWT_SECRET`, `SPRING_DATASOURCE_*`, `ANTHROPIC_API_KEY`, `JINA_API_KEY`
 - [ ] Your account and Joe's set up directly in the production database, and no other accounts exist — no real password hash ever committed
 

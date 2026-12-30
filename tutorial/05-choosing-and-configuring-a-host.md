@@ -2,11 +2,11 @@
 
 # Section 5: Choosing & Configuring a Host
 
-**Time:** ~45 min · **Prerequisite:** Sections 1–4 (the app should build as one JAR with the frontend baked in, and secrets should be externalized)
+**Time:** ~45 min · **Prerequisite:** Sections 1–4 (the app builds and runs from your `Dockerfile`, and secrets are kept out of the code)
 
 ## Lecture 5.1 — Why DigitalOcean App Platform (recap of the decision, not a re-debate)
 
-You already chose this over Render, so this lecture is about *executing* the decision well, not re-opening it. For context on why it's a reasonable fit: App Platform builds directly from a GitHub repo (detects a Maven project automatically via buildpacks — this is part of why pinning `java.version` in Section 3 matters), runs it as a container without you writing a Dockerfile, and offers a managed Postgres add-on in the same dashboard. Rough cost: ~$12/mo for the app service (basic tier) + ~$15/mo for managed Postgres (the smallest tier). That's the number to budget for, not a surprise later.
+You already chose this over Render, so this lecture is about *executing* the decision well, not re-opening it. For context on why it's a reasonable fit: App Platform builds directly from a GitHub repo, using the `Dockerfile` you wrote in Section 3, and offers managed Postgres in the same dashboard. Rough cost: ~$12/mo for the app service (basic tier) + ~$15/mo for managed Postgres (the smallest tier). That's the number to budget for, not a surprise later.
 
 ## Lecture 5.2 — Managed Postgres vs. your Docker Compose Postgres
 
@@ -121,7 +121,7 @@ This lists exactly two people, you and Joe. Type `\q` to leave. You'll both log 
 ### 🎯 Try it yourself
 
 1. In DigitalOcean, create a new App, connect your GitHub account, and select this repo's `main` branch.
-2. App Platform should detect it as a Java/Maven app automatically (this is the payoff of Section 3's Java version pin and working `mvn package`). If it offers a build command, it should be `mvn clean package` (or whatever your CI equivalent is); run command should be `java -jar target/menu-planner-*.jar` — check the exact JAR name App Platform's build actually produces once it runs.
+2. App Platform should find your `Dockerfile` by itself. (It has to be pushed to GitHub first.) If it lists more than one way to build the app, keep the **Dockerfile** one and remove the others. Leave the build and run commands empty, because the `Dockerfile` already has them. Check that the HTTP port is **8080**, and choose a size with **1 GB of memory**.
 3. **Before the first deploy attempt**, set these environment variables in the App Platform dashboard (App → Settings → Environment Variables) — this is where the real secret values from Sections 1 and 4 finally get used, not before:
 
    | Variable | Value |
@@ -136,7 +136,7 @@ This lists exactly two people, you and Joe. Type `\q` to leave. You'll both log 
    | `ALLOW_REGISTRATION` | leave unset (defaults to `false`) — or set explicitly to `false` for clarity |
 
 4. Add this app to the live database's **Trusted Sources**, and keep your own computer on the list. Once that list has anything on it, everything else is blocked, including your app. If you can't pick the app until it has been deployed once, let the first deploy fail, add it, and deploy again.
-5. Deploy. Watch the build logs — this is the first time your `frontend-maven-plugin` setup from Section 3 runs somewhere other than your own machine, so a Node-related build failure here (rather than locally) is plausible and not a sign you did something fundamentally wrong — just something to debug against the build log's specific error.
+5. Deploy. Watch the build logs. They show the same steps you saw from `docker build` in Lecture 3.6, so expect a few minutes. If the build fails, read the last error in the log. If the build works but the app doesn't start, look at the runtime logs instead, and check the variables in step 3 for typos first.
 
 ### ✅ Checkpoint
 

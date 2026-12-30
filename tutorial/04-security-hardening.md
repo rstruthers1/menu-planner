@@ -10,6 +10,8 @@ Open `src/main/java/com/menuplanner/security/SecurityConfig.java`:
 
 ```java
 .authorizeHttpRequests(auth -> auth
+        .requestMatchers("/", "/index.html", "/assets/**", "/*.png",
+                "/favicon.ico", "/site.webmanifest").permitAll()
         .requestMatchers("/api/auth/**", "/error",
                 "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
         .requestMatchers(HttpMethod.POST, "/api/ingredients/global").hasRole("ADMIN")
@@ -18,7 +20,7 @@ Open `src/main/java/com/menuplanner/security/SecurityConfig.java`:
 )
 ```
 
-`/api/auth/**` is `permitAll()` — meaning `/api/auth/login`, `/api/auth/register`, and `/api/auth/me` are all reachable with no token. Login *has* to be open (you can't authenticate to get a token without an unauthenticated login endpoint — that's not a bug, it's how JWT login works everywhere). But **registration being open too** means the moment this app is reachable on the internet, anyone who finds the URL can create an account. Worse, `register()` puts every new account in the **first household in the database, which is yours**, so a stranger could see and change your meals and recipes. There's currently no `ALLOW_REGISTRATION` flag anywhere in the code — grep confirms it:
+The first rule is the one you added in Section 3, and it opens only the screens. `/api/auth/**` is `permitAll()` too — meaning `/api/auth/login`, `/api/auth/register`, and `/api/auth/me` are all reachable with no token. Login *has* to be open (you can't authenticate to get a token without an unauthenticated login endpoint — that's not a bug, it's how JWT login works everywhere). But **registration being open too** means the moment this app is reachable on the internet, anyone who finds the URL can create an account. Worse, `register()` puts every new account in the **first household in the database, which is yours**, so a stranger could see and change your meals and recipes. There's currently no `ALLOW_REGISTRATION` flag anywhere in the code — grep confirms it:
 
 ```bash
 grep -rn "ALLOW_REGISTRATION\|allowRegistration" src/main
