@@ -12,8 +12,8 @@ A full-stack household meal planning app. Plan your week, browse history, manage
 
 ### Prerequisites
 
-- Java 21+
-- Node 18+
+- Java 17+
+- Node 20.19+
 - Docker (for PostgreSQL)
 
 ### Backend
