@@ -41,6 +41,18 @@ function groupsFromData(extendedData, flatIngredients) {
     return [{ name: '', ingredients: flatIngredients || [] }];
 }
 
+const MAX_PHOTO_EDGE = 2400;
+
+async function photoToBase64(file) {
+    const photo = await createImageBitmap(file);
+    const scale = Math.min(1, MAX_PHOTO_EDGE / Math.max(photo.width, photo.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(photo.width * scale);
+    canvas.height = Math.round(photo.height * scale);
+    canvas.getContext('2d').drawImage(photo, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.9).split(',')[1];
+}
+
 function RecipeDialog({ isOpen, onClose, editRecipe, meals, cookbooks, onSaved, onCookbookCreated, onMealCreated }) {
     const isEdit = !!editRecipe;
     const [form, setForm] = useState(EMPTY);
@@ -52,6 +64,8 @@ function RecipeDialog({ isOpen, onClose, editRecipe, meals, cookbooks, onSaved, 
     const [importAlert, setImportAlert] = useState(null);
     const [pasteText, setPasteText] = useState('');
     const [pasting, setPasting] = useState(false);
+    const [photos, setPhotos] = useState([]);
+    const [readingPhotos, setReadingPhotos] = useState(false);
     const [creatingMeal, setCreatingMeal] = useState(false);
     const [mealWarning, setMealWarning] = useState(null);
     const [justCreatedMeal, setJustCreatedMeal] = useState(null);
@@ -66,6 +80,7 @@ function RecipeDialog({ isOpen, onClose, editRecipe, meals, cookbooks, onSaved, 
         setImportUrl(isEdit && editRecipe.sourceUrl ? editRecipe.sourceUrl : '');
         setImportAlert(null);
         setPasteText('');
+        setPhotos([]);
         setCreatingMeal(false);
         setMealWarning(null);
         setJustCreatedMeal(null);
@@ -218,6 +233,25 @@ function RecipeDialog({ isOpen, onClose, editRecipe, meals, cookbooks, onSaved, 
         }
     };
 
+    const fillForm = (data) => {
+        let desc = '';
+        try { desc = (data.extendedData ? JSON.parse(data.extendedData) : {}).description || ''; } catch {/* bad JSON: leave description alone */}
+        setForm(f => ({
+            ...f,
+            name: data.name || f.name,
+            servings: data.servings != null ? String(data.servings) : f.servings,
+            description: desc || f.description,
+            instructions: data.instructions || f.instructions,
+            groups: groupsFromData(data.extendedData, data.ingredients),
+            extendedData: data.extendedData ?? f.extendedData,
+        }));
+        if (data.warning) {
+            setImportAlert({ status: 'warning', message: data.warningMessage, suggestion: data.warningSuggestion });
+        } else {
+            setImportAlert({ status: 'success', message: 'Recipe read — review the fields below and save when ready.' });
+        }
+    };
+
     const handlePasteImport = async () => {
         if (!pasteText.trim()) return;
         setPasting(true);
@@ -225,40 +259,50 @@ function RecipeDialog({ isOpen, onClose, editRecipe, meals, cookbooks, onSaved, 
         try {
             const r = await authFetch('/api/recipes/import-text', {
                 method: 'POST',
-                body: JSON.stringify({text: pasteText}),
+                body: JSON.stringify({ text: pasteText }),
             });
             const data = await r.json();
             if (!r.ok) {
-                setImportAlert({status: 'error', message: data.message, suggestion: data.suggestion});
+                setImportAlert({ status: 'error', message: data.message, suggestion: data.suggestion });
                 return;
             }
-            const importedDesc = (() => {
-                try {
-                    return (data.extendedData ? JSON.parse(data.extendedData) : {}).description || '';
-                } catch {
-                    return '';
-                }
-            })();
-            setForm(f => ({
-                ...f,
-                name: data.name || f.name,
-                servings: data.servings != null ? String(data.servings) : f.servings,
-                description: importedDesc || f.description,
-                instructions: data.instructions || f.instructions,
-                groups: groupsFromData(data.extendedData, data.ingredients),
-                extendedData: data.extendedData ?? f.extendedData,
-            }));
-            setImportAlert({status: 'success', message: 'Recipe read — review the fields below and save when ready.'});
+            fillForm(data);
         } catch {
-            setImportAlert({
-                status: 'error',
-                message: 'Could not reach the server.',
-                suggestion: 'Check your connection and try again.'
-            });
+            setImportAlert({ status: 'error', message: 'Could not reach the server.', suggestion: 'Check your connection and try again.' });
         } finally {
             setPasting(false);
         }
     };
+
+    const handlePhotoImport = async () => {
+        if (photos.length === 0) return;
+        setReadingPhotos(true);
+        setImportAlert(null);
+        try {
+            let images;
+            try {
+                images = await Promise.all(photos.map(file => photoToBase64(file)));
+            } catch {
+                setImportAlert({ status: 'error', message: "This browser can't open that photo.", suggestion: 'Try a JPEG, or take a screenshot of the photo and use that.' });
+                return;
+            }
+            const r = await authFetch('/api/recipes/import-image', {
+                method: 'POST',
+                body: JSON.stringify({ images }),
+            });
+            const data = await r.json();
+            if (!r.ok) {
+                setImportAlert({ status: 'error', message: data.message, suggestion: data.suggestion });
+                return;
+            }
+            fillForm(data);
+        } catch {
+            setImportAlert({ status: 'error', message: 'Could not reach the server.', suggestion: 'Check your connection and try again.' });
+        } finally {
+            setReadingPhotos(false);
+        }
+    };
+
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -372,6 +416,27 @@ function RecipeDialog({ isOpen, onClose, editRecipe, meals, cookbooks, onSaved, 
                                 isDisabled={!pasteText.trim()}
                             >
                                 Read recipe
+                            </Button>
+                            <FormLabel fontSize="sm" mt={3} mb={2} color="blue.700">Or read from photos — optional</FormLabel>
+                            <Input
+                                type="file"
+                                accept="image/*"
+                                multiple
+                                size="sm"
+                                p={1}
+                                onChange={e => { setPhotos(Array.from(e.target.files)); setImportAlert(null); }}
+                                isDisabled={readingPhotos}
+                                bg="white"
+                            />
+                            <Button
+                                size="sm"
+                                colorScheme="blue"
+                                mt={2}
+                                onClick={handlePhotoImport}
+                                isLoading={readingPhotos}
+                                isDisabled={photos.length === 0}
+                            >
+                                Read photos
                             </Button>
                             {importAlert && (
                                 <Alert status={importAlert.status} borderRadius="md" mt={2} py={2} px={3}
