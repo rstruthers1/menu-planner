@@ -113,15 +113,18 @@ The backup includes `databasechangelog`, Liquibase's list of the changes it has 
 
 From now on, change tables only by adding a **new** numbered file in `db/changelog/`. Never edit one that has already run, or the app will refuse to start.
 
-## Lecture 2.5 — Backups aren't a "someday" feature once you're live
+## Lecture 2.5 — Automatic backups for the live site
 
-You already have `backup/backup.ps1` producing timestamped local dumps. That's good for local development, but once your data lives on DigitalOcean's managed Postgres, a backup that only runs when *you* remember to run it on *your* machine isn't a real backup strategy for production data (yours, but also Joe's, once he's using it).
+Your live data will have two kinds of backup:
 
-This course doesn't implement automated backups — that's a legitimate Section 8 for later — but don't let deploy day pass without at least checking DigitalOcean's managed database plan details for automatic daily backups (most tiers include them) so you know what you're getting before you need it.
+1. **Automatic, every day.** A DigitalOcean *managed* database backs itself up daily, with nothing for you to run. You can go back to any moment in the last 7 days. You'll choose the right kind of database in Lecture 5.2.
+2. **Your own copy, once a month.** The automatic backups live inside your DigitalOcean account, so they can't help if you lose the account or notice a mistake after more than 7 days. Lecture 7.6 has a short routine for this.
+
+There's nothing to set up yet, because the live database doesn't exist. Until it does, keep backing up your local one as you did at the start of this section.
 
 ### ✅ Checkpoint
 
-Before moving on, you should know the answer to: "If the production database were deleted tomorrow, what's my actual recovery point?" If the honest answer is "nothing," note it in [Section 6's checklist](06-deploy-day-checklist.md) rather than letting it slide.
+You can answer: "If the live data were damaged today, how would I get it back?" *From DigitalOcean's automatic backup. If that's gone too, from my own monthly copy.*
 
 ---
 

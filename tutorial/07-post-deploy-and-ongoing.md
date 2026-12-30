@@ -2,7 +2,7 @@
 
 # Section 7: Post-Deploy — First Hour & Ongoing
 
-**Time:** ~20 min · **Prerequisite:** you've actually deployed
+**Time:** ~35 min · **Prerequisite:** you've actually deployed
 
 ## Lecture 7.1 — The first-hour smoke test
 
@@ -30,7 +30,7 @@ At some point you'll want to change `JWT_SECRET` or an API key. The mechanics: u
 You don't need a monitoring dashboard or on-call rotation for an app two people use. What's actually worth doing periodically:
 
 - Glance at DigitalOcean's billing page occasionally — a runaway Anthropic API cost (e.g., an infinite retry loop calling Claude) would show up there before anywhere else
-- Confirm the managed Postgres backup settings still match what you decided in Section 2 — DigitalOcean's dashboard shows retention window and last backup timestamp
+- Once a month, check that DigitalOcean's automatic backups are still running and save your own copy (Lecture 7.6)
 - When you eventually build the household-invite flow, that's the natural time to flip `ALLOW_REGISTRATION` handling from "env flag, mostly off" to something more permanent — worth a note in your project backlog now so it doesn't get forgotten once the app just works
 
 ## Lecture 7.5 — Break glass: resetting a forgotten password
@@ -82,10 +82,51 @@ The one thing that could really lock you out is losing your DigitalOcean account
 - [ ] Protect the email address on that account the same way, because it can reset everything else
 - [ ] Make sure Joe knows where these steps and the recovery codes are
 
+## Lecture 7.6 — Backups: check them, and keep your own copy
+
+DigitalOcean backs up the live database every day by itself. Do this lecture once in the first week, then once a month. A repeating calendar reminder helps.
+
+### 🎯 Try it yourself
+
+1. In DigitalOcean, open the live database and look at its backups. There should be one from the last day or so.
+
+2. Save your own copy. In **Git Bash**, from the project folder, with your local database running, do step 2 of Lecture 5.3 (paste the connection string). Then:
+
+```bash
+LIVE_COPY="backup/live_backup_$(date +%Y-%m-%d_%H%M).sql"
+docker exec -e LIVE_DB menu-planner-backend-postgres-1 sh -c 'pg_dump "$LIVE_DB" --no-owner --no-acl' > "$LIVE_COPY" && echo "Saved $LIVE_COPY"
+```
+
+3. Prove that it works, by loading it into a temporary database that disappears afterward:
+
+```bash
+docker run -d --rm --name backup-test -e POSTGRES_PASSWORD=test postgres:16
+sleep 10
+docker exec -i backup-test psql -U postgres -q --single-transaction -v ON_ERROR_STOP=1 < "$LIVE_COPY" > /dev/null && echo "Backup works"
+docker exec backup-test psql -U postgres -c 'select (select count(*) from meal) meals, (select count(*) from recipe) recipes, (select count(*) from menu_entry) menu_entries'
+docker stop backup-test
+```
+
+4. Copy the file somewhere private outside the project. It holds your login details, so not anywhere public.
+
+### ✅ Checkpoint
+
+You saw `Saved` and `Backup works`, and the counts look right for your live site.
+
+### 🚨 If you ever need to restore
+
+1. **Don't delete anything.** The damaged database can still be useful.
+2. In DigitalOcean, open the database and restore from a backup, choosing a time just before the problem. This makes a **new** database and leaves the old one alone.
+3. Add the app and your computer to the new database's **Trusted Sources**.
+4. In the app's settings, change the three `SPRING_DATASOURCE_...` values to the new database's, then redeploy.
+5. Log in and check your data. Delete the old database only when you're sure, because you pay for both until then.
+
+If the automatic backups can't help, make a new, empty managed database and load your newest monthly copy into it, the same way as Lecture 5.3.
+
 ## Course complete
 
 You've taken the app from "runs on my machine, secrets in a public repo, schema managed by three different things" to "one deployable JAR, secrets externalized, registration locked down, running on a real host with a real database." That's the actual bar for "ready to deploy" — not perfect, not finished, but safe to expose and honest about what's still deferred.
 
-The deferred-but-real topics — custom domain, CI/CD, automated backups beyond the platform default, monitoring — are legitimate next courses, not gaps in this one. Note them in your backlog rather than scope-creeping this deploy.
+The deferred-but-real topics — custom domain, CI/CD, monitoring — are legitimate next courses, not gaps in this one. Note them in your backlog rather than scope-creeping this deploy.
 
 « [Back to course overview](README.md)

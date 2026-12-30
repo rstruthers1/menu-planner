@@ -14,7 +14,7 @@ Locally, `docker-compose.yml` gives you a disposable Postgres container. In prod
 
 ### 🎯 Try it yourself (can be done before writing any code changes)
 
-1. In the DigitalOcean dashboard, create a new Postgres database cluster (smallest/dev tier is fine to start). Choose Postgres version 16 or newer, because your local one is 16.
+1. In the DigitalOcean dashboard, create a new **managed** Postgres database cluster. The smallest size is fine. Don't pick a "dev database": it costs less, but it has **no backups**. Choose Postgres version **16**, the same as your local one, so your backup commands work with both.
 2. Note the connection details it gives you: host, port, database name, username, password, and — important — whether it requires SSL (managed Postgres almost always does). You'll need `?sslmode=require` appended to the JDBC URL if so.
 3. Don't connect anything to it yet — just confirm it provisions successfully and you can see the connection string in the dashboard.
 
@@ -34,7 +34,7 @@ Use one **Git Bash** window for all of this, from the project folder, with your 
 read -rs LIVE_DB && export LIVE_DB
 ```
 
-3. Check that the live database is empty:
+3. Check that the live database is empty. (If this can't connect, check Trusted Sources again.)
 
 ```bash
 docker exec -e LIVE_DB menu-planner-backend-postgres-1 sh -c 'psql "$LIVE_DB" -c "\dt"'
@@ -135,7 +135,8 @@ This lists exactly two people, you and Joe. Type `\q` to leave. You'll both log 
    | `JINA_API_KEY` | your real key |
    | `ALLOW_REGISTRATION` | leave unset (defaults to `false`) — or set explicitly to `false` for clarity |
 
-4. Deploy. Watch the build logs — this is the first time your `frontend-maven-plugin` setup from Section 3 runs somewhere other than your own machine, so a Node-related build failure here (rather than locally) is plausible and not a sign you did something fundamentally wrong — just something to debug against the build log's specific error.
+4. Add this app to the live database's **Trusted Sources**, and keep your own computer on the list. Once that list has anything on it, everything else is blocked, including your app. If you can't pick the app until it has been deployed once, let the first deploy fail, add it, and deploy again.
+5. Deploy. Watch the build logs — this is the first time your `frontend-maven-plugin` setup from Section 3 runs somewhere other than your own machine, so a Node-related build failure here (rather than locally) is plausible and not a sign you did something fundamentally wrong — just something to debug against the build log's specific error.
 
 ### ✅ Checkpoint
 

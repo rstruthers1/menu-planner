@@ -28,7 +28,7 @@ Like a video course, but text: each file below is a "section" containing a few s
 | 4 | [Security Hardening](04-security-hardening.md) | ~60 min, in short lectures | Not started |
 | 5 | [Choosing & Configuring a Host](05-choosing-and-configuring-a-host.md) | ~45 min | Not started |
 | 6 | [Deploy Day Checklist](06-deploy-day-checklist.md) | ~10 min | Not started |
-| 7 | [Post-Deploy: First Hour & Ongoing](07-post-deploy-and-ongoing.md) | ~20 min | Not started |
+| 7 | [Post-Deploy: First Hour & Ongoing](07-post-deploy-and-ongoing.md) | ~35 min | Not started |
 
 Update the Status column yourself as you go — this file is yours to mark up.
 
@@ -39,6 +39,7 @@ You made these calls in an earlier session; the course builds toward them rather
 - **Host:** DigitalOcean App Platform — one service (Spring Boot serves the React build directly; no separate frontend host, no CORS to configure)
 - **Schema management:** Liquibase, raw SQL changelogs (already set up — Section 2 covers what's left)
 - **Your data:** copied from a local backup straight into the live database, so it never goes on GitHub
+- **Backups:** automatic every day on DigitalOcean, plus your own copy once a month
 - **Accounts:** just you and Joe. You set both passwords directly in the live database on first deploy, so no real password hash ever touches the public GitHub repo
 - **Sign-up:** turned off on the server and hidden on the login screen, until the household-invite flow exists
 - **Passwords:** at least 15 characters, with 5 login tries every 15 minutes
