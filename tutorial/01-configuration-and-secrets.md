@@ -40,9 +40,19 @@ This isn't a "someday" fix. It's a one-line environment variable you must set be
 
 Generate a real secret now, so it's ready when you get to Section 5:
 
+In Git Bash:
+
 ```bash
 openssl rand -base64 48
 ```
+
+Or in PowerShell, where `openssl` usually isn't available:
+
+```powershell
+$b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
+```
+
+Both make the same kind of secret, so you only need one of them.
 
 Save the output somewhere private (a password manager, not a file in this repo). You'll paste it into DigitalOcean's environment variable settings later — never into a file that gets committed.
 
