@@ -94,6 +94,12 @@ spring:
   jpa:
     show-sql: false
 
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
 logging:
   level:
     com.menuplanner.controller: WARN
@@ -101,6 +107,8 @@ logging:
 ```
 
 Notice there's no fallback default on the datasource env vars this time (no `:something` after the variable name) — if DigitalOcean fails to inject the database credentials, you want the app to fail loudly at startup, not silently try to connect to `localhost:5432` in production.
+
+The `springdoc` lines turn off the Swagger page and the API description behind it, so the live site doesn't hand strangers a list of your API's addresses. Swagger keeps working on your own computer. This only hides the list; your login is what protects the API itself.
 
 You'll tell Spring to use this profile via an environment variable (`SPRING_PROFILES_ACTIVE=prod`) when you configure DigitalOcean in Section 5 — nothing to wire up yet.
 
