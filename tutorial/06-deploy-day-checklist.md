@@ -9,7 +9,7 @@ This is the single-page version of everything above — print it mentally, run t
 ## Secrets ([Section 1](01-configuration-and-secrets.md))
 
 - [ ] Real `JWT_SECRET` generated (`openssl rand -base64 48`) and set as an env var on the host — not the default in `application.yaml`
-- [ ] `git grep` scan for hardcoded keys/passwords comes back empty
+- [ ] `gitleaks git --redact` says `no leaks found`, and Gitleaks runs on every commit
 - [ ] `application-prod.yaml` exists with `show-sql: false` and non-DEBUG logging
 
 ## Database ([Section 2](02-database-and-migrations.md))

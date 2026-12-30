@@ -2,7 +2,7 @@
 
 # Section 1: Configuration & Secrets
 
-**Time:** ~15 min · **Prerequisite:** none
+**Time:** ~25 min · **Prerequisite:** none
 
 ## Lecture 1.1 — Why this is the first section, not an afterthought
 
@@ -116,19 +116,77 @@ You'll tell Spring to use this profile via an environment variable (`SPRING_PROF
 
 Run `mvn spring-boot:run` locally with no profile set. It should behave exactly as before — `application-prod.yaml` is inert until something activates the `prod` profile.
 
-## Lecture 1.5 — The scan you should run before every push from now on
+## Lecture 1.5 — Catch secrets automatically with Gitleaks
 
-A quick habit, not a one-time task:
+Gitleaks is a free tool that looks for passwords and keys. You'll set it up to run by itself on every commit. If it finds a secret, the commit stops, so the secret never gets into your git history.
 
-```bash
-git grep -niE "api[_-]?key\s*[:=]\s*['\"][a-z0-9]{10,}|password\s*[:=]\s*['\"][^'\"]{4,}" -- '*.java' '*.yaml' '*.yml'
+### 🎯 Try it yourself
+
+1. Install it. In PowerShell:
+
+```powershell
+winget install --id Gitleaks.Gitleaks --exact
 ```
 
-This looks for the *shape* of a hardcoded key or password (a quoted string of real length assigned to something key/password-like), not specific known keys — so it'll catch future mistakes too, not just today's. Run it now; it should currently come back empty.
+   Then close and reopen your terminal and IntelliJ, so they can find it.
+
+2. Check everything you've ever committed. From the project folder:
+
+```powershell
+gitleaks git --redact --verbose
+```
+
+   It should end with `no leaks found`. (`--redact` keeps any secret it finds off your screen.)
+
+3. Make it run on every commit. In **Git Bash**, from the project folder:
+
+```bash
+printf '%s\n' '#!/bin/sh' 'gitleaks git --pre-commit --staged --redact --verbose --no-banner' > .git/hooks/pre-commit
+```
+
+   This makes a small file called a *hook*, which git runs before each commit. IntelliJ's Commit button uses it too. The `.git` folder isn't pushed to GitHub, so repeat steps 1 and 3 if you ever set the project up on another computer.
+
+4. Test it with a made-up key. In **Git Bash**:
+
+```bash
+echo "api-key: $(openssl rand -hex 32)" > leak-test.yaml
+git add leak-test.yaml
+git commit -m "Test Gitleaks"
+```
+
+   The commit should stop, with `leaks found: 1`.
+
+5. Clean up the test:
+
+```bash
+git reset leak-test.yaml
+rm leak-test.yaml
+```
 
 ### ✅ Checkpoint
 
-Empty output = clean. If it ever isn't, treat the matched value as compromised (rotate it), don't just delete the line — git history remembers.
+- The test commit was stopped.
+- `git status` no longer shows `leak-test.yaml`.
+- Your next real commit goes through as usual.
+
+**If a commit ever says `gitleaks: command not found`**, reopen the terminal or IntelliJ. The commit stops on purpose, because nothing was checked.
+
+### If it stops a real commit
+
+- **It's a real secret:** take it out of the file and use an environment variable, as in Lecture 1.3. If it was already pushed, make a new secret too. Deleting the line isn't enough, because git history remembers.
+- **It's a false alarm:** copy the `Fingerprint` line's value into a file named `.gitleaksignore` in the project folder, and commit again.
+
+### What it can miss
+
+It finds things that *look* like secrets. When tested on this project, it missed:
+
+- A password made of ordinary words
+- A BCrypt password hash, like the ones you'll make in Lecture 5.4
+- A real secret typed in as the default inside `${JWT_SECRET:...}`
+
+So the main rule still stands: real secrets go in 1Password and DigitalOcean, never in a project file.
+
+**Your backup:** GitHub also blocks pushes that contain many well-known kinds of keys. On GitHub, open your account's **Settings → Code security** and make sure **Push protection for yourself** is on.
 
 ---
 
