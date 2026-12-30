@@ -41,7 +41,7 @@ If you or Joe forget a password, you can always get back in, as long as you can 
 
 1. **Got "Too many tries"?** Wait 15 minutes, or restart the app from DigitalOcean. You may not need a reset at all.
 2. **Make a new hash.** In IntelliJ, open `MakePasswordHash`, click the green arrow beside `main`, and type the new password. Save it in your password manager, then copy the hash.
-3. **Connect to the live database**, the same way as in Lecture 5.4. If it won't connect, check that your computer is allowed under the database's **Trusted Sources** in DigitalOcean.
+3. **Connect to the live database**, the same way as in Lecture 5.4 (start with step 2 of Lecture 5.3). If it won't connect, check that your computer is allowed under the database's **Trusted Sources** in DigitalOcean.
 4. **Find the account**, in case you've forgotten the email too:
 
 ```sql

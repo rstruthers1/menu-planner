@@ -4,6 +4,29 @@
 
 **Time:** ~20 min · **Prerequisite:** Section 1
 
+## Before you start: your data is safe
+
+Nothing in this section deletes your local data. You'll only edit Java files. Still, make a backup first, so you can relax.
+
+### 🎯 Try it yourself
+
+In **Git Bash**, from the project folder, with the database running:
+
+```bash
+docker exec menu-planner-backend-postgres-1 pg_dump -U menu_user menu_planner > "backup/menu_planner_backup_$(date +%Y-%m-%d_%H%M).sql"
+ls -l backup
+```
+
+### ✅ Checkpoint
+
+There's a new file with today's date, more than 100,000 bytes in size. Git ignores it, so it won't go to GitHub. Copy it somewhere private outside the project too, because it holds your login details.
+
+**What can really lose data.** Don't run these:
+
+- `docker compose down -v` (the `-v` deletes the database; plain `docker compose down` is fine)
+- Deleting the `menu_planner_data` volume in Docker Desktop, or using its "Clean / Purge data"
+- SQL that starts with `DROP`, `TRUNCATE` or `DELETE`
+
 ## Lecture 2.1 — The core problem: your schema currently has three different owners
 
 In local dev, three separate things can change your database schema on startup:
@@ -21,45 +44,107 @@ Locally, this "just works" because `IF NOT EXISTS` makes the `ALTER TABLE` calls
 - You can't look at `db/changelog/` and know the real current schema — you'd also have to read `HouseholdSeeder`.
 - A managed production Postgres database (Section 5) is not something you want a `CommandLineRunner` doing ad-hoc `ALTER TABLE` calls against on every deploy — one typo away from a bad time, with no rollback path the way a Liquibase changeset has.
 
-## Lecture 2.2 — Folding the seeder's DDL into Liquibase
+## Lecture 2.2 — Taking the database changes out of the seeder
 
-The `household_id` and `shared` columns the seeder adds are permanent parts of your schema now, not a one-time migration step — they belong in the changelog, not in application code.
-
-### 🎯 Try it yourself
-
-1. Confirm the columns already exist as real Liquibase-managed columns by checking `Meal.java` — if `household` and `shared` are mapped with `@Column` annotations and Liquibase already created them in `001-initial-schema.sql` or a later changeset, the `ALTER TABLE ... IF NOT EXISTS` calls in `HouseholdSeeder` are now dead code left over from before Liquibase existed. Grep for it:
-   ```bash
-   grep -rn "household_id\|ADD COLUMN" src/main/resources/db/changelog/*.sql
-   ```
-2. If the columns are already Liquibase-managed (likely, since migrations up to `017` exist), delete the two `jdbc.execute("ALTER TABLE ...")` lines from `HouseholdSeeder.java` entirely. Don't replace them with anything — Liquibase already owns column creation.
-3. Run `mvn spring-boot:run` locally afterward and confirm the app still starts cleanly and households still work.
-
-### ✅ Checkpoint
-
-`HouseholdSeeder.java` should contain *zero* `jdbc.execute(...)` DDL calls when you're done — only the `AppUser`/`Household` row inserts, which are data, not schema.
-
-## Lecture 2.3 — Retiring the Excel loader
-
-The plan (from your earlier deployment-planning session) was: export your current local data into a Liquibase seed migration, then delete `MenuEntryExcelLoader` and its `menu_seed.xlsx` dependency entirely. The reasoning holds up: a production server has no reason to re-parse a spreadsheet on every boot when the data already lives in the database. It also means one less moving part that could fail on a platform where the JAR might not even have the Excel file bundled correctly.
+`HouseholdSeeder` adds columns, fills in missing households and even deletes duplicate menu entries, every time the app starts. All of that was needed once. Now Liquibase creates those columns (they're in `001-initial-schema.sql`), and saving a menu entry already prevents duplicates.
 
 ### 🎯 Try it yourself
 
-1. Export your current data:
-   ```bash
-   docker exec -it <postgres-container-name> pg_dump -U menu_user -d menu_planner --data-only --table=meal --table=menu_entry --table=household > tutorial-export.sql
-   ```
-   (Use your `backup/backup.ps1` script if it already does something equivalent — check it first rather than duplicating logic.)
-2. Turn the relevant `INSERT` statements into a new changelog file, e.g. `018-seed-data.sql`, following the `--liquibase formatted sql` / `--changeset` header style used in `017-add-tag-table.sql`.
-3. Add it to `db.changelog-master.yaml`.
-4. Remove the `MenuEntryExcelLoader` bean wiring from `MenuPlannerApplication.java`, then delete `MenuEntryExcelLoader.java` and `menu_seed.xlsx` once you've confirmed the seed migration reproduces your data on a fresh database.
+Replace everything in `src/main/java/com/menuplanner/util/HouseholdSeeder.java` with:
+
+```java
+package com.menuplanner.util;
+
+import com.menuplanner.domain.AppUser;
+import com.menuplanner.domain.Household;
+import com.menuplanner.repository.AppUserRepository;
+import com.menuplanner.repository.HouseholdRepository;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.stereotype.Component;
+
+@Component
+public class HouseholdSeeder implements CommandLineRunner {
+
+    private final HouseholdRepository householdRepository;
+    private final AppUserRepository appUserRepository;
+
+    public HouseholdSeeder(HouseholdRepository householdRepository,
+                           AppUserRepository appUserRepository) {
+        this.householdRepository = householdRepository;
+        this.appUserRepository = appUserRepository;
+    }
+
+    @Override
+    public void run(String... args) {
+        Household struthers = householdRepository.findByName("Struthers")
+                .orElseGet(() -> {
+                    Household h = new Household();
+                    h.setName("Struthers");
+                    return householdRepository.save(h);
+                });
+
+        addPersonIfMissing("Rachel", struthers);
+        addPersonIfMissing("Joe", struthers);
+    }
+
+    private void addPersonIfMissing(String name, Household household) {
+        if (appUserRepository.existsByNameAndHousehold(name, household)) return;
+        AppUser person = new AppUser();
+        person.setName(name);
+        person.setHousehold(household);
+        appUserRepository.save(person);
+    }
+}
+```
 
 ### ✅ Checkpoint
 
-Spin up a *fresh* Postgres (or a throwaway database name) and run the app against it. Your meals and menu history should appear from the Liquibase seed migration alone — no Excel file involved. This is also the real test of "would a brand-new production database come up correctly."
+Restart the backend. It starts cleanly, and your meals, recipes and past menus are all still there.
 
-## Lecture 2.4 — `weather_record` on purpose stays out of the seed
+## Lecture 2.3 — Retiring the old data loaders
 
-One deliberate exception: `weather_record` doesn't need seeding. It's a cache table — Open-Meteo repopulates it on demand as the app requests weather for dates it hasn't seen. Don't spend time exporting it; an empty table is the correct starting state.
+Two more classes run at startup and have finished their jobs:
+
+- `MenuEntryExcelLoader` fills an *empty* database from `menu_seed.xlsx`. Yours isn't empty, so it does nothing now.
+- `MealMigrationRunner` moved old menu entries into the `meal` table. That's done.
+
+**So how will your data get to the live site?** You'll copy a backup straight into the live database, in Lecture 5.3. Everything comes along, including recipes, ingredients and cookbooks. Your household's data never goes on GitHub, and your local database is only read.
+
+### 🎯 Try it yourself
+
+1. Replace everything in `src/main/java/com/menuplanner/MenuPlannerApplication.java` with:
+
+```java
+package com.menuplanner;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class MenuPlannerApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(MenuPlannerApplication.class, args);
+    }
+}
+```
+
+2. Delete these three files. Git remembers them if you ever want them back:
+   - `src/main/java/com/menuplanner/util/MenuEntryExcelLoader.java`
+   - `src/main/java/com/menuplanner/util/MealMigrationRunner.java`
+   - `src/main/resources/data/menu_seed.xlsx`
+
+3. In `pom.xml`, delete the three Excel `<dependency>` blocks and the comment above each: `poi-ooxml`, `poi-ooxml-schemas` and `xmlbeans`. Nothing else uses them. Then click IntelliJ's "Load Maven Changes" button.
+
+### ✅ Checkpoint
+
+- `mvn test` passes.
+- Restart the backend. Your data is all still there, because it lives in the database, not the spreadsheet.
+
+## Lecture 2.4 — What Liquibase does with a copied database
+
+The backup includes `databasechangelog`, Liquibase's list of the changes it has already made. When the live app starts on the copied data, Liquibase reads that list, sees that everything is done, and leaves the tables alone.
+
+From now on, change tables only by adding a **new** numbered file in `db/changelog/`. Never edit one that has already run, or the app will refuse to start.
 
 ## Lecture 2.5 — Backups aren't a "someday" feature once you're live
 

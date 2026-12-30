@@ -2,7 +2,7 @@
 
 # Section 5: Choosing & Configuring a Host
 
-**Time:** ~25 min · **Prerequisite:** Sections 1–4 (the app should build as one JAR with the frontend baked in, and secrets should be externalized)
+**Time:** ~45 min · **Prerequisite:** Sections 1–4 (the app should build as one JAR with the frontend baked in, and secrets should be externalized)
 
 ## Lecture 5.1 — Why DigitalOcean App Platform (recap of the decision, not a re-debate)
 
@@ -14,11 +14,109 @@ Locally, `docker-compose.yml` gives you a disposable Postgres container. In prod
 
 ### 🎯 Try it yourself (can be done before writing any code changes)
 
-1. In the DigitalOcean dashboard, create a new Postgres database cluster (smallest/dev tier is fine to start).
+1. In the DigitalOcean dashboard, create a new Postgres database cluster (smallest/dev tier is fine to start). Choose Postgres version 16 or newer, because your local one is 16.
 2. Note the connection details it gives you: host, port, database name, username, password, and — important — whether it requires SSL (managed Postgres almost always does). You'll need `?sslmode=require` appended to the JDBC URL if so.
 3. Don't connect anything to it yet — just confirm it provisions successfully and you can see the connection string in the dashboard.
 
-## Lecture 5.3 — Creating the App Platform service
+## Lecture 5.3 — Copying your data to the live database
+
+Do this **before** the app runs there for the first time, while the live database is still empty. Your local database is only read.
+
+### 🎯 Try it yourself
+
+Use one **Git Bash** window for all of this, from the project folder, with your local database running.
+
+1. In DigitalOcean, add your computer's IP address to the live database's **Trusted Sources**. Then copy its **connection string**, which starts with `postgresql://`.
+
+2. Run this, paste the connection string, and press Enter. Nothing shows as you paste, because it contains the password:
+
+```bash
+read -rs LIVE_DB && export LIVE_DB
+```
+
+3. Check that the live database is empty:
+
+```bash
+docker exec -e LIVE_DB menu-planner-backend-postgres-1 sh -c 'psql "$LIVE_DB" -c "\dt"'
+```
+
+   It should say `Did not find any relations`. **If it lists tables, stop** and sort that out first.
+
+4. Make a copy of your data that's ready to move:
+
+```bash
+docker exec menu-planner-backend-postgres-1 pg_dump -U menu_user --no-owner --no-acl menu_planner > backup/for-live-site.sql
+```
+
+5. Load it into the live database:
+
+```bash
+docker exec -i -e LIVE_DB menu-planner-backend-postgres-1 sh -c 'psql "$LIVE_DB" -q --single-transaction -v ON_ERROR_STOP=1' < backup/for-live-site.sql && echo "All copied"
+```
+
+   You'll see several small `setval` tables go by, which is normal. The copy is all or nothing: if anything goes wrong, the live database stays empty and you can try again.
+
+### ✅ Checkpoint
+
+It ends with `All copied`. Now count what's in each database:
+
+```bash
+COUNT='select (select count(*) from meal) meals, (select count(*) from recipe) recipes, (select count(*) from menu_entry) menu_entries'
+docker exec menu-planner-backend-postgres-1 psql -U menu_user -d menu_planner -c "$COUNT"
+docker exec -e LIVE_DB -e COUNT="$COUNT" menu-planner-backend-postgres-1 sh -c 'psql "$LIVE_DB" -c "$COUNT"'
+```
+
+The two sets of numbers match.
+
+## Lecture 5.4 — Setting up both accounts without ever committing a password hash
+
+Your accounts came along with your data, including your *old* password. Replace it before the app goes live.
+
+### 🎯 Try it yourself
+
+1. Make a hash for each password with the tool from Lecture 4.5. In IntelliJ, open `MakePasswordHash` and click the green arrow beside `main`. It checks the password rules, and nothing is saved. Joe can type his own in, so you never need to know it. Copy each hash, then close the Run tab, because the password shows there.
+
+   Save both passwords in a password manager now, before you forget them.
+
+2. Connect to the live database, in the same Git Bash window as Lecture 5.3. (In a new window, do step 2 of that lecture again first.)
+
+```bash
+docker exec -it -e LIVE_DB menu-planner-backend-postgres-1 sh -c 'psql "$LIVE_DB"'
+```
+
+   If it says `the input device is not a TTY`, put `winpty` and a space in front.
+
+3. List the accounts:
+
+```sql
+SELECT id, name, email, admin FROM app_user ORDER BY id;
+```
+
+   You should see three rows: your real account, which has your email, and two placeholders named Rachel and Joe with no email. A row with no email can't log in, so the extra Rachel is harmless. Leave it there.
+
+4. Set your new password, using the `id` of **your real account**:
+
+```sql
+UPDATE app_user SET password_hash = '<your-bcrypt-hash>' WHERE id = <your-id>;
+```
+
+5. Turn Joe's placeholder into his account, using the `id` of the **Joe** row. Type his email exactly as he'll type it to log in, because capital letters count:
+
+```sql
+UPDATE app_user SET email = 'joes-email@example.com', password_hash = '<joes-bcrypt-hash>' WHERE id = <joes-id>;
+```
+
+   Each one should answer `UPDATE 1`. Don't turn sign-up on for Joe, not even briefly. While it's on, anyone could use it.
+
+### ✅ Checkpoint
+
+```sql
+SELECT name, email FROM app_user WHERE email IS NOT NULL;
+```
+
+This lists exactly two people, you and Joe. Type `\q` to leave. You'll both log in at the end of the next lecture. No password or hash has touched a file in git.
+
+## Lecture 5.5 — Creating the App Platform service
 
 ### 🎯 Try it yourself
 
@@ -41,38 +139,7 @@ Locally, `docker-compose.yml` gives you a disposable Postgres container. In prod
 
 ### ✅ Checkpoint
 
-The deploy finishes and DigitalOcean gives you a `*.ondigitalocean.app` URL. Loading it shows the login screen. Don't try to log in yet — neither of you has a password in the production database until Lecture 5.4.
-
-## Lecture 5.4 — Setting up both accounts without ever committing a password hash
-
-This is the step that makes "no real BCrypt hash in the public repo" actually true, not just a policy on paper.
-
-### 🎯 Try it yourself
-
-1. Make a hash for each password with the tool from Lecture 4.5. In IntelliJ, open `MakePasswordHash` and click the green arrow beside `main`. It checks the password rules, and nothing is saved. Joe can type his own in, so you never need to know it. Copy each hash, then close the Run tab, because the password shows there.
-
-   Save both passwords in a password manager now, before you forget them.
-2. Connect to the production database directly (DigitalOcean's dashboard gives you a connection string usable with `psql`). When the app first started, `HouseholdSeeder` created your household and an empty row for each of you. Check that they're there:
-   ```sql
-   SELECT u.id, u.name, u.email, h.name AS household
-   FROM app_user u JOIN household h ON h.id = u.household_id;
-   ```
-   You should see exactly two rows, Rachel and Joe, both in Struthers, with no email yet. If you see anything else, stop and sort that out first.
-3. Fill in both rows. Use each email exactly as you'll type it when you log in, because capital letters count:
-   ```sql
-   UPDATE app_user SET email = 'your-email@example.com', password_hash = '<your-bcrypt-hash>', admin = true
-   WHERE name = 'Rachel';
-   UPDATE app_user SET email = 'joes-email@example.com', password_hash = '<joes-bcrypt-hash>'
-   WHERE name = 'Joe';
-   ```
-   Each one should answer `UPDATE 1`. Don't `INSERT` a new household or new users here. A second "Struthers" household would stop the app from starting.
-
-   Don't turn sign-up on for Joe, not even briefly. While it's on, anyone could use it.
-4. Log in through the real production URL with your email and password, then have Joe try his.
-
-### ✅ Checkpoint
-
-You can both log in to the production app, there are no other accounts in the database, and at no point did a real password or hash touch a file that got committed to git.
+The deploy finishes and DigitalOcean gives you a `*.ondigitalocean.app` URL. Loading it shows the login screen. Log in with your email and the new password from Lecture 5.4, and check that your meals and recipes are there. Then have Joe try his.
 
 ---
 

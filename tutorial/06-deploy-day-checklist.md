@@ -14,9 +14,10 @@ This is the single-page version of everything above — print it mentally, run t
 
 ## Database ([Section 2](02-database-and-migrations.md))
 
-- [ ] `HouseholdSeeder.java` no longer runs raw `ALTER TABLE` DDL on startup
-- [ ] `MenuEntryExcelLoader` removed; data comes from a Liquibase seed migration instead
-- [ ] Fresh-database test passed: app boots against an empty Postgres and ends up with correct data, from Liquibase alone
+- [ ] `HouseholdSeeder.java` no longer runs any `jdbc` lines on startup
+- [ ] `MenuEntryExcelLoader`, `MealMigrationRunner` and `menu_seed.xlsx` removed
+- [ ] You have a backup from today, with a copy outside the project folder
+- [ ] Your data is copied to the live database (Lecture 5.3), and the counts match
 - [ ] You know your actual backup/recovery story for the production database (even if the honest answer today is "relying on DigitalOcean's automated backups" — know it, don't assume it)
 
 ## Build ([Section 3](03-packaging-frontend-and-backend.md))
