@@ -11,7 +11,8 @@ You, Rachel — comfortable full-stack, but this is your first time taking one o
 - Why `application.yaml` as it exists today would leak a forgeable JWT secret if deployed as-is, and how to fix it
 - How to stop three different things from silently seeding or altering your database on every startup
 - How to package a React frontend and a Spring Boot backend as one deployable unit
-- How to close the open door on `/api/auth/register` before the app is public
+- How to make sure only you and Joe can log in: no sign-up, limited password tries, and strong passwords
+- How to get back in if one of you forgets a password
 - How to actually configure DigitalOcean App Platform, step by step
 - What to check in the first hour after your first deploy, and on an ongoing basis after that
 
@@ -24,10 +25,10 @@ Like a video course, but text: each file below is a "section" containing a few s
 | 1 | [Configuration & Secrets](01-configuration-and-secrets.md) | ~15 min | Not started |
 | 2 | [Database & Migrations](02-database-and-migrations.md) | ~20 min | Not started |
 | 3 | [Packaging Frontend + Backend Together](03-packaging-frontend-and-backend.md) | ~20 min | Not started |
-| 4 | [Security Hardening](04-security-hardening.md) | ~15 min | Not started |
+| 4 | [Security Hardening](04-security-hardening.md) | ~60 min, in short lectures | Not started |
 | 5 | [Choosing & Configuring a Host](05-choosing-and-configuring-a-host.md) | ~25 min | Not started |
 | 6 | [Deploy Day Checklist](06-deploy-day-checklist.md) | ~10 min | Not started |
-| 7 | [Post-Deploy: First Hour & Ongoing](07-post-deploy-and-ongoing.md) | ~10 min | Not started |
+| 7 | [Post-Deploy: First Hour & Ongoing](07-post-deploy-and-ongoing.md) | ~20 min | Not started |
 
 Update the Status column yourself as you go — this file is yours to mark up.
 
@@ -37,8 +38,10 @@ You made these calls in an earlier session; the course builds toward them rather
 
 - **Host:** DigitalOcean App Platform — one service (Spring Boot serves the React build directly; no separate frontend host, no CORS to configure)
 - **Schema management:** Liquibase, raw SQL changelogs (already set up — Section 2 covers what's left)
-- **First account:** you create your own login via a direct SQL `INSERT` on first deploy, so no real password hash ever touches the public GitHub repo
-- **Registration:** disabled by default in production behind an env flag, until the household-invite flow exists
+- **Accounts:** just you and Joe. You set both passwords directly in the live database on first deploy, so no real password hash ever touches the public GitHub repo
+- **Sign-up:** turned off on the server and hidden on the login screen, until the household-invite flow exists
+- **Passwords:** at least 15 characters, with 5 login tries every 15 minutes
+- **Forgotten passwords:** reset through the database (Lecture 7.5), with no public "forgot password" page
 
 ## Where this course leaves off
 

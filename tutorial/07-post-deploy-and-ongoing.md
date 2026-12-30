@@ -2,7 +2,7 @@
 
 # Section 7: Post-Deploy — First Hour & Ongoing
 
-**Time:** ~10 min · **Prerequisite:** you've actually deployed
+**Time:** ~20 min · **Prerequisite:** you've actually deployed
 
 ## Lecture 7.1 — The first-hour smoke test
 
