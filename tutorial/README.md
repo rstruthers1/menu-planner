@@ -28,9 +28,10 @@ order — later sections assume earlier ones are done.
 |---|-------------------------------------------------------------------------------|----------------------------|-------------|
 | 1 | [Configuration & Secrets](01-configuration-and-secrets.md)                    | ~25 min                    | Done        |
 | 2 | [Database & Migrations](02-database-and-migrations.md)                        | ~20 min                    | Done        |
-| 3 | [Packaging Frontend + Backend Together](03-packaging-frontend-and-backend.md) | ~30 min                    | Not started |
-| 4 | [Security Hardening](04-security-hardening.md)                                | ~60 min, in short lectures | Not started |
+| 3 | [Packaging Frontend + Backend Together](03-packaging-frontend-and-backend.md) | ~30 min                    | Done        |
+| 4 | [Security Hardening](04-security-hardening.md)                                | ~60 min, in short lectures | Done        |
 | 5 | [Choosing & Configuring a Host](05-choosing-and-configuring-a-host.md)        | ~45 min                    | Not started |
+| 5b| [The $5 Setup](05b-five-dollar-setup.md): instead of 5, with a cost comparison| ~45 min                    | Not started |
 | 6 | [Deploy Day Checklist](06-deploy-day-checklist.md)                            | ~10 min                    | Not started |
 | 7 | [Post-Deploy: First Hour & Ongoing](07-post-deploy-and-ongoing.md)            | ~35 min                    | Not started |
 

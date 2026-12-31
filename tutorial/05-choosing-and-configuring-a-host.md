@@ -4,6 +4,8 @@
 
 **Time:** ~45 min · **Prerequisite:** Sections 1–4 (the app builds and runs from your `Dockerfile`, and secrets are kept out of the code)
 
+> **Not sure about the cost?** [Section 5b](05b-five-dollar-setup.md) starts with a table comparing a $5, a $20 and a $27 setup. Read that first, then do this section *or* 5b.
+
 ## Lecture 5.1 — Why DigitalOcean App Platform (recap of the decision, not a re-debate)
 
 You already chose this over Render, so this lecture is about *executing* the decision well, not re-opening it. For context on why it's a reasonable fit: App Platform builds directly from a GitHub repo, using the `Dockerfile` you wrote in Section 3, and offers managed Postgres in the same dashboard. Rough cost: ~$12/mo for the app service (basic tier) + ~$15/mo for managed Postgres (the smallest tier). That's the number to budget for, not a surprise later.
@@ -121,7 +123,7 @@ This lists exactly two people, you and Joe. Type `\q` to leave. You'll both log 
 ### 🎯 Try it yourself
 
 1. In DigitalOcean, create a new App, connect your GitHub account, and select this repo's `main` branch.
-2. App Platform should find your `Dockerfile` by itself. (It has to be pushed to GitHub first.) If it lists more than one way to build the app, keep the **Dockerfile** one and remove the others. Leave the build and run commands empty, because the `Dockerfile` already has them. Check that the HTTP port is **8080**, and choose a size with **1 GB of memory**.
+2. App Platform should find your `Dockerfile` by itself. (It has to be pushed to GitHub first.) If it lists more than one way to build the app, keep the **Dockerfile** one and remove the others. Leave the build and run commands empty, because the `Dockerfile` already has them. Check that the HTTP port is **8080**, and choose a size: **1 GB of memory** has plenty of room, or **512 MB** costs less and can be made bigger later.
 3. **Before the first deploy attempt**, set these environment variables in the App Platform dashboard (App → Settings → Environment Variables) — this is where the real secret values from Sections 1 and 4 finally get used, not before:
 
    | Variable | Value |
