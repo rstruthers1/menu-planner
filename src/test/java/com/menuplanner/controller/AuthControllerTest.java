@@ -5,6 +5,7 @@ import com.menuplanner.domain.Household;
 import com.menuplanner.repository.AppUserRepository;
 import com.menuplanner.repository.HouseholdRepository;
 import com.menuplanner.security.JwtUtil;
+import com.menuplanner.security.LoginAttempts;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -31,7 +32,8 @@ class AuthControllerTest {
     private final HouseholdRepository households = mock(HouseholdRepository.class);
     private final JwtUtil jwtUtil = mock(JwtUtil.class);
     private final AuthController controller = new AuthController(
-            users, households, mock(PasswordEncoder.class), mock(AuthenticationManager.class), jwtUtil);
+            users, households, mock(PasswordEncoder.class), mock(AuthenticationManager.class), jwtUtil,
+            new LoginAttempts());
 
     @Test
     void refusesNewAccountsByDefault() {

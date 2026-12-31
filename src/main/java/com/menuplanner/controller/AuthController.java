@@ -6,9 +6,11 @@ import com.menuplanner.repository.AppUserRepository;
 import com.menuplanner.repository.HouseholdRepository;
 import com.menuplanner.security.AppUserDetails;
 import com.menuplanner.security.JwtUtil;
+import com.menuplanner.security.LoginAttempts;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -26,6 +28,8 @@ public class AuthController {
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtUtil jwtUtil;
+    private final LoginAttempts loginAttempts;
+
     @Value("${app.allow-registration:false}")
     private boolean allowRegistration;
 
@@ -33,19 +37,30 @@ public class AuthController {
                           HouseholdRepository householdRepository,
                           PasswordEncoder passwordEncoder,
                           AuthenticationManager authenticationManager,
-                          JwtUtil jwtUtil) {
+                          JwtUtil jwtUtil,
+                          LoginAttempts loginAttempts) {
         this.userRepository = userRepository;
         this.householdRepository = householdRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.jwtUtil = jwtUtil;
+        this.loginAttempts = loginAttempts;
     }
 
     @PostMapping("/login")
     public Map<String, Object> login(@RequestBody LoginRequest req) {
-        authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(req.email(), req.password())
-        );
+        if (!loginAttempts.allowTry(req.email())) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                    "Too many tries. Wait 15 minutes, then try again.");
+        }
+        try {
+            authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(req.email(), req.password())
+            );
+        } catch (BadCredentialsException e) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Wrong email or password.");
+        }
+        loginAttempts.clear(req.email());
         AppUser user = userRepository.findByEmail(req.email()).orElseThrow();
         String token = jwtUtil.generateToken(user.getEmail());
         return Map.of(
