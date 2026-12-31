@@ -82,11 +82,10 @@ Remove-Item -Recurse -Force node_modules, package-lock.json
 
    If it says a file is in use, close anything still running the frontend and try again.
 
-4. Download everything fresh, then go back to the project folder:
+4. Download everything fresh:
 
 ```powershell
 npm install
-cd ..
 ```
 
    A warning about `eslint` being deprecated is fine.
@@ -94,15 +93,13 @@ cd ..
 ### ✅ Checkpoint
 
 - `npm install` ends with `found 0 vulnerabilities`. (If a new problem has been found since this was written, you may see a small number instead. That won't stop you.)
-- Start the app and click around: the week planner, dragging a meal, a recipe, the meal library. Everything looks and works as before.
+- Still in `frontend`, run `npm run dev`. Start the backend the way you usually do, then open `http://localhost:5173` and click around: the week planner, dragging a meal, a recipe, the meal library. Everything looks and works as before.
 
-**If something looks wrong**, you can go back. This restores the old list and its packages:
+**If something looks wrong**, you can go back. Stop the frontend, stay in the `frontend` folder, and restore the old list and its packages:
 
 ```powershell
-git restore frontend/package-lock.json
-cd frontend
+git restore package-lock.json
 npm ci
-cd ..
 ```
 
 ## Lecture 3.6 — Write the Dockerfile and try it
@@ -156,7 +153,7 @@ Three things to notice:
 - **`mvn package` runs your tests.** If one fails, the build stops, and a broken version can't go live.
 - **`USER nobody`** runs the app without administrator rights.
 
-**3. Build it.** With Docker Desktop running, from the project folder:
+**3. Build it.** With Docker Desktop running, from the project folder (if you're still in `frontend`, run `cd ..` first):
 
 ```powershell
 docker build -t menu-planner .
@@ -164,13 +161,17 @@ docker build -t menu-planner .
 
 Don't miss the dot at the end. The first time takes a few minutes, because it downloads Java, Maven and Node.
 
-**4. Run it.** Stop the backend and frontend first, but leave your database running. This is one long line:
+**4. Run it.** Stop the backend and frontend first, but leave your database running.
+
+> ⚠️ **Features that use Claude won't work in this test run.** That's expected: this command doesn't pass in your API key. They'll work on the live site, where you set the key in Section 5.
+
+This is one long line:
 
 ```powershell
 docker run --rm --name menu-planner-test -p 8080:8080 -e SPRING_PROFILES_ACTIVE=prod -e SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:5432/menu_planner -e SPRING_DATASOURCE_USERNAME=menu_user -e SPRING_DATASOURCE_PASSWORD=menu_pass menu-planner
 ```
 
-This uses your production settings with your **local** database, so you'll see your real meals, and any change you make is saved as usual. `host.docker.internal` is how something inside Docker reaches your computer. Features that use Claude won't work here, because this command doesn't pass in your API key.
+This uses your production settings with your **local** database, so you'll see your real meals, and any change you make is saved as usual. `host.docker.internal` is how something inside Docker reaches your computer.
 
 Wait for a line containing `Started MenuPlannerApplication`.
 
