@@ -6,6 +6,7 @@ import com.menuplanner.repository.AppUserRepository;
 import com.menuplanner.repository.HouseholdRepository;
 import com.menuplanner.security.AppUserDetails;
 import com.menuplanner.security.JwtUtil;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -25,6 +26,8 @@ public class AuthController {
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtUtil jwtUtil;
+    @Value("${app.allow-registration:false}")
+    private boolean allowRegistration;
 
     public AuthController(AppUserRepository userRepository,
                           HouseholdRepository householdRepository,
@@ -55,6 +58,9 @@ public class AuthController {
 
     @PostMapping("/register")
     public Map<String, Object> register(@RequestBody RegisterRequest req) {
+        if (!allowRegistration) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Sign-up is turned off");
+        }
         if (userRepository.findByEmail(req.email()).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered");
         }

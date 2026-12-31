@@ -33,3 +33,6 @@ spring:
     show-sql: true
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.yaml
+
+app:
+  allow-registration: ${ALLOW_REGISTRATION:false}

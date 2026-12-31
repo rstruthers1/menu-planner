@@ -144,6 +144,17 @@ class AuthControllerTest {
 }
 ```
 
+6. Keep the live site's error messages short. At the very top of `src/main/resources/application-prod.yaml`, above `spring:`, add:
+
+```yaml
+server:
+  error:
+    include-stacktrace: never
+
+```
+
+   A stack trace shows how your code is put together, which strangers don't need to see. The live site already leaves it out, and this makes sure it stays that way. You'll still see full errors in your own logs.
+
 ### ✅ Checkpoint
 
 - `mvn test` passes.
@@ -153,6 +164,8 @@ class AuthControllerTest {
 ```bash
 curl -i -X POST http://localhost:8080/api/auth/register -H "Content-Type: application/json" -d '{"name":"Stranger","email":"stranger@example.com","password":"Purple7KettleBarn"}'
 ```
+
+> **You'll also see a long stack trace here. That's normal on your computer.** It comes from Spring Boot DevTools, which shows extra detail while you're coding. DevTools isn't part of the version you deploy, so the live site sends only a short message.
 
 ## Lecture 4.3 — Hide sign-up on the login screen
 
