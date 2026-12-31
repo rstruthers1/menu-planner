@@ -48,7 +48,7 @@ You made these calls in an earlier session; the course builds toward them rather
 - **Accounts:** just you and Joe. You set both passwords directly in the live database on first deploy, so no real
   password hash ever touches the public GitHub repo
 - **Sign-up:** turned off on the server and hidden on the login screen, until the household-invite flow exists
-- **Passwords:** at least 15 characters, with 5 login tries every 15 minutes
+- **Passwords:** at least 8 characters, with 5 login tries every 15 minutes
 - **Forgotten passwords:** reset through the database (Lecture 7.5), with no public "forgot password" page
 
 ## Where this course leaves off

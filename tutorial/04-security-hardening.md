@@ -472,7 +472,7 @@ class LoginAttemptsTest {
 
 ## Lecture 4.5 — Password rules
 
-The rules: **at least 15 characters, with an uppercase letter, a lowercase letter and a number, and not containing your name or email.** Length does most of the work. A few random words with a number are strong and easy to type.
+The rules: **at least 8 characters, with an uppercase letter, a lowercase letter and a number, and not containing your name or email.** Eight is the minimum, and longer is stronger. Use a password you don't use anywhere else. Your password manager can make one up for you, or a few random words with a number are strong and easy to type.
 
 ### 🎯 Try it yourself
 
@@ -486,7 +486,7 @@ import java.util.Optional;
 
 public final class PasswordRules {
 
-    private static final int MIN_LENGTH = 15;
+    private static final int MIN_LENGTH = 8;
     private static final int MAX_BYTES = 72; // BCrypt can't use more than this
 
     private PasswordRules() {}
@@ -558,7 +558,7 @@ class PasswordRulesTest {
 
     @ParameterizedTest
     @CsvSource({
-            "Purple7Kettle,       at least 15 characters",
+            "Purpl7e,             at least 8 characters",
             "purple7kettlebarn,   uppercase",
             "PURPLE7KETTLEBARN,   lowercase",
             "PurpleKettleBarn,    number",

@@ -7,6 +7,7 @@ import com.menuplanner.repository.HouseholdRepository;
 import com.menuplanner.security.AppUserDetails;
 import com.menuplanner.security.JwtUtil;
 import com.menuplanner.security.LoginAttempts;
+import com.menuplanner.security.PasswordRules;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -76,6 +77,9 @@ public class AuthController {
         if (!allowRegistration) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Sign-up is turned off");
         }
+        PasswordRules.problemWith(req.password(), req.name(), req.email()).ifPresent(problem -> {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, problem);
+        });
         if (userRepository.findByEmail(req.email()).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered");
         }
