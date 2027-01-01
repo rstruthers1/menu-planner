@@ -22,6 +22,8 @@ Locally, `docker-compose.yml` gives you a disposable Postgres container. In prod
 2. Note the connection details it gives you: host, port, database name, username, password, and — important — whether it requires SSL (managed Postgres almost always does). You'll need `?sslmode=require` appended to the JDBC URL if so.
 3. Don't connect anything to it yet — just confirm it provisions successfully and you can see the connection string in the dashboard.
 
+> **Give the app its own database and user** instead of `defaultdb` and `doadmin`. [Lecture 5c.3](05c-digitalocean-one-month-trial.md) has the steps. Do that before you copy your data.
+
 ## Lecture 5.3 — Copying your data to the live database
 
 Do this **before** the app runs there for the first time, while the live database is still empty. Your local database is only read.

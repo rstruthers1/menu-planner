@@ -40,8 +40,18 @@ pause
 step 1 "Connect to the live database"
 echo "This only looks."
 echo
-ask_for_live_details
+ask_for_live_details "menu_planner" "menu_app"
+if [ "$PGUSER" = "doadmin" ] || [ "$PGDATABASE" = "defaultdb" ]; then
+  echo
+  echo "Use the app's own user and database (menu_app and menu_planner), not doadmin or defaultdb."
+  echo "Whoever loads the tables owns them, so this matters. Nothing was changed."
+  exit 1
+fi
 test_live_connection
+if [ "$CAN_CREATE" != "t" ]; then
+  echo "This user can't create tables yet. Run this first: bash scripts/allow-app-user.sh"
+  exit 1
+fi
 
 step 2 "Make sure the live database is empty"
 if [ "$TABLES" != "0" ]; then

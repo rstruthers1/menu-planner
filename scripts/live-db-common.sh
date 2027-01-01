@@ -18,15 +18,16 @@ check_local_is_running() {
   fi
 }
 
-# Asks for the live database's details. Nothing is saved, and the password is never shown.
+# ask_for_live_details "database" "user": asks for the live database's details, suggesting those two.
+# Nothing is saved, and the password is never shown.
 ask_for_live_details() {
   echo "Find these in DigitalOcean: Connection Details, Public network, Connection parameters."
   echo "Paste with right-click or Shift+Insert. Press Enter to accept an answer in [brackets]."
   echo
   ask "Host" "";               PGHOST="$REPLY"
   ask "Port" "25060";          PGPORT="$REPLY"
-  ask "Database" "defaultdb";  PGDATABASE="$REPLY"
-  ask "Username" "doadmin";    PGUSER="$REPLY"
+  ask "Database" "$1";         PGDATABASE="$REPLY"
+  ask "Username" "$2";         PGUSER="$REPLY"
   read -rsp "Password (nothing will show): " PGPASSWORD
   echo
   PGPASSWORD="${PGPASSWORD//[[:space:]]/}"
@@ -57,13 +58,16 @@ live_psql_look_only() {
   PGOPTIONS="-c default_transaction_read_only=on" live_psql "$@" < /dev/null
 }
 
-# Connects, shows what it found, and puts the number of tables in $TABLES. Stops if it can't connect.
+# Connects and shows what it found. Puts the number of tables in $TABLES, and t in $CAN_CREATE if
+# this user is allowed to create tables. Stops if it can't connect.
 test_live_connection() {
-  local query result db version encrypted
+  local query result db version encrypted user
   query="select current_database(),
     current_setting('server_version'),
     (select ssl from pg_stat_ssl where pid = pg_backend_pid()),
-    (select count(*) from pg_tables where schemaname = 'public')"
+    (select count(*) from pg_tables where schemaname = 'public'),
+    current_user,
+    has_schema_privilege('public', 'create')"
   echo
   echo "Connecting..."
   if ! result=$(live_psql_look_only -At -F '|' -c "$query" 2>&1); then
@@ -82,11 +86,12 @@ test_live_connection() {
     esac
     exit 1
   fi
-  IFS='|' read -r db version encrypted TABLES <<< "$result"
+  IFS='|' read -r db version encrypted TABLES user CAN_CREATE <<< "$result"
   [ "$encrypted" = "t" ] && encrypted="yes" || encrypted="NO"
   echo
   echo "IT WORKED"
   echo "  Database:  $db"
+  echo "  User:      $user"
   echo "  Version:   $version"
   echo "  Encrypted: $encrypted"
   echo "  Tables:    $TABLES"

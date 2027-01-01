@@ -75,11 +75,46 @@ The database says it's ready, shows version 16, and lists your computer under Tr
 
 Do this while the live database is still empty.
 
-### 🔌 First, test the connection
+### 👤 First, give the app its own database and user
+
+DigitalOcean starts you with a database named `defaultdb` and a user named `doadmin`, who can do anything on the whole server. Your app shouldn't use either one. With its own user, a mistake or a leaked password can do less harm.
+
+1. In DigitalOcean, open your database and choose the **Users & Databases** tab.
+2. Under **Add new database**, type `menu_planner` and save.
+3. Under **Add new user**, type `menu_app` and save.
+4. A new user isn't allowed to create tables, so give it permission. In **Git Bash**, from the project folder, with your local database running:
+
+```bash
+bash scripts/allow-app-user.sh
+```
+
+   It asks for five answers from **Connection Details**. Choose **Public network**, **Connection parameters**, database `menu_planner` and user `doadmin`. Paste with **right-click** or **Shift+Insert**.
+
+You want to see `DONE`. **This is the only time you need `doadmin`.**
+
+**You need a separate database, not a separate schema.** A schema is like a folder inside a database. The standard one, `public`, is fine, and it's what your local database uses.
+
+### 🔑 The password for `menu_app`
+
+**You don't make this one up.** DigitalOcean makes a long, random one for you.
+
+1. In **Connection Details**, change the user to `menu_app`. The password there is now the one for `menu_app`. Click **copy** or **show**.
+2. Save it in 1Password, for example as `Menu Planner – PROD – database (menu_app)`.
+
+You'll use it to test the connection, to copy your data, and in the app's settings. There are two kinds of password, so don't mix them up:
+
+| Password | Who uses it |
+|---|---|
+| The one for `menu_app` | Only the app, to reach its database |
+| Yours and Joe's | The two of you, on the login screen. You'll set those in Lecture 5c.4 |
+
+**If it ever leaks,** go to **Users & Databases**, open the **…** menu beside `menu_app`, and choose **Reset password**. Then put the new one in the app's settings too, in `SPRING_DATASOURCE_PASSWORD`, or the live site can't reach its database.
+
+### 🔌 Next, test the connection
 
 This only looks. It doesn't copy or change anything.
 
-1. In DigitalOcean, open the database's **Connection Details**, and choose **Public network** and **Connection parameters**.
+1. In DigitalOcean, open the database's **Connection Details**, and choose **Public network**, **Connection parameters**, database `menu_planner` and user `menu_app`. The password is different from the last one.
 2. In **Git Bash**, from the project folder, with your local database running:
 
 ```bash
@@ -88,7 +123,7 @@ bash scripts/test-live-db.sh
 
 3. It asks for the host, port, database, username and password. Paste with **right-click** or **Shift+Insert**, and press Enter to accept an answer shown in [brackets]. Nothing shows when you paste the password.
 
-You want to see `IT WORKED`, a version that starts with 16, `Encrypted: yes` and `Tables: 0`. If it doesn't connect, it suggests what to try. **Don't go on until it works.**
+You want to see `IT WORKED`, `User: menu_app`, a version that starts with 16, `Encrypted: yes` and `Tables: 0`. If it doesn't connect, it suggests what to try. **Don't go on until it works.**
 
 You can run this again anytime, such as when a backup can't connect. After your data is copied, it's normal for it to say there are tables.
 
@@ -123,7 +158,7 @@ It ends with `DONE`, and the numbers of meals, menu entries and recipes look rig
 
 ### 🎯 Try it yourself
 
-1. The commands in Lecture 5.4 need the live database's **connection string**, which contains the password. In Connection Details, choose **Public network** and **Connection string**, and use the copy button.
+1. The commands in Lecture 5.4 need the live database's **connection string**, which contains the password. In Connection Details, choose **Public network**, **Connection string**, database `menu_planner` and user `menu_app`. Then use the copy button.
 
 2. In Git Bash, run this line by itself:
 
@@ -167,15 +202,15 @@ The last query there lists exactly two people, you and Joe.
    | `SPRING_PROFILES_ACTIVE` | `prod` |
    | `JWT_SECRET` 🔒 | from 1Password |
    | `SPRING_DATASOURCE_URL` | see below |
-   | `SPRING_DATASOURCE_USERNAME` | from Connection Details |
-   | `SPRING_DATASOURCE_PASSWORD` 🔒 | from Connection Details |
+   | `SPRING_DATASOURCE_USERNAME` | `menu_app`, **not** `doadmin` |
+   | `SPRING_DATASOURCE_PASSWORD` 🔒 | the password for `menu_app`, from 1Password |
    | `ANTHROPIC_API_KEY` 🔒 | your real key |
    | `JINA_API_KEY` 🔒 | your real key |
 
-   For `SPRING_DATASOURCE_URL`, use the host, port and database name from Connection Details. Leave the username and password out of it:
+   For `SPRING_DATASOURCE_URL`, use the host and port from Connection Details. Leave the username and password out of it:
 
    ```
-   jdbc:postgresql://HOST:PORT/DATABASE?sslmode=require
+   jdbc:postgresql://HOST:PORT/menu_planner?sslmode=require
    ```
 
 5. Deploy. Expect a few minutes.
