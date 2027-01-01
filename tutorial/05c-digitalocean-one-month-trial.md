@@ -94,46 +94,54 @@ You can run this again anytime, such as when a backup can't connect. After your 
 
 ### 🎯 Try it yourself: copy your data
 
-Use one **Git Bash** window for all of this, from the project folder, with your local database running.
+1. Stop your local app, but keep your local database running.
+2. In the same Git Bash window, run:
 
-1. In DigitalOcean, open the database's **Connection Details** and copy the **connection string** for the **public** network. It starts with `postgresql://` and contains the password, so treat it like one.
+```bash
+bash scripts/copy-data-to-live.sh
+```
 
-2. Run this, paste the connection string with **right-click** or **Shift+Insert**, and press Enter. Nothing shows as you paste:
+It asks for the same five answers, then pauses before each step:
+
+| Step | What it does |
+|---|---|
+| 1 | Connects to the live database |
+| 2 | Makes sure it's empty, and stops if it isn't |
+| 3 | Makes a copy of your **local** data in `backup/for-live-site.sql` |
+| 4 | Loads that copy into the **live** database, after you type `yes` |
+| 5 | Checks that every table has the same number of rows in both places |
+
+Your local database is only read. Nothing live changes until step 4, and step 4 is all or nothing: if anything goes wrong, the live database stays empty and you can run the script again.
+
+To see the commands it uses, or do it by hand, look at [Lecture 5.3](05-choosing-and-configuring-a-host.md).
+
+### ✅ Checkpoint
+
+It ends with `DONE`, and the numbers of meals, menu entries and recipes look right.
+
+## Lecture 5c.4 — Set up both logins
+
+### 🎯 Try it yourself
+
+1. The commands in Lecture 5.4 need the live database's **connection string**, which contains the password. In Connection Details, choose **Public network** and **Connection string**, and use the copy button.
+
+2. In Git Bash, run this line by itself:
 
 ```bash
 read -rs LIVE_DB && export LIVE_DB
 ```
 
-3. Check that the live database is empty:
+   It waits for you, and looks stuck. Paste the connection string with **right-click** or **Shift+Insert**, and press Enter. Nothing shows as you paste. This puts the string in a box named `LIVE_DB`, which lasts until you close the window.
+
+3. Check that the box is filled. It should say `postgresql` and around 100 characters or more:
 
 ```bash
-docker exec -e LIVE_DB menu-planner-backend-postgres-1 sh -c 'psql "$LIVE_DB" -c "\dt"'
+echo "${LIVE_DB%%:*}, ${#LIVE_DB} characters"
 ```
 
-   It should say `Did not find any relations`. **If it lists tables, stop** and sort that out first. If it can't connect, check Trusted Sources.
+4. In that same window, do [Lecture 5.4](05-choosing-and-configuring-a-host.md). It gives you and Joe new, strong passwords.
 
-4. Copy your data up:
-
-```bash
-docker exec menu-planner-backend-postgres-1 pg_dump -U menu_user --no-owner --no-acl menu_planner > backup/for-live-site.sql
-docker exec -i -e LIVE_DB menu-planner-backend-postgres-1 sh -c 'psql "$LIVE_DB" -q --single-transaction -v ON_ERROR_STOP=1' < backup/for-live-site.sql && echo "All copied"
-```
-
-   Several small `setval` tables go by, which is normal. If anything goes wrong, the live database stays empty and you can try again.
-
-### ✅ Checkpoint
-
-It ends with `All copied`, and these two sets of numbers match:
-
-```bash
-COUNT='select (select count(*) from meal) meals, (select count(*) from recipe) recipes, (select count(*) from menu_entry) menu_entries'
-docker exec menu-planner-backend-postgres-1 psql -U menu_user -d menu_planner -c "$COUNT"
-docker exec -e LIVE_DB -e COUNT="$COUNT" menu-planner-backend-postgres-1 sh -c 'psql "$LIVE_DB" -c "$COUNT"'
-```
-
-## Lecture 5c.4 — Set up both logins
-
-Do [Lecture 5.4](05-choosing-and-configuring-a-host.md) exactly as written, in the same Git Bash window. It gives you and Joe new, strong passwords.
+**If you ever see `role "root" does not exist`,** the box is empty. Do step 2 again.
 
 ### ✅ Checkpoint
 
@@ -222,7 +230,7 @@ Your app's code doesn't need any changes.
 
 1. Put two reminders on your calendar: one that repeats **every week** for a backup, and one for **3½ weeks from now** that says "Keep the live site?"
 
-2. Each week, save a copy. In Git Bash, from the project folder, with your local database running, do step 2 of Lecture 5c.3 again. Then:
+2. Each week, save a copy. In Git Bash, from the project folder, with your local database running, do steps 1 to 3 of Lecture 5c.4 again. Then:
 
 ```bash
 LIVE_COPY="backup/live_backup_$(date +%Y-%m-%d_%H%M).sql"
