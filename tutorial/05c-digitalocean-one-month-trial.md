@@ -25,14 +25,18 @@ Nothing is charged yet.
 ### 🎯 Try it yourself
 
 1. Sign up at [digitalocean.com](https://www.digitalocean.com). It needs a payment method before you can create anything. New accounts may get a small credit.
-2. Turn on **two-factor login**. Save the recovery codes in your password manager, not only on your phone.
+2. Turn on **two-factor login**. Where you do that depends on how you log in to DigitalOcean:
+   - **With Google or GitHub:** turn it on in your Google or GitHub account. DigitalOcean's own two-factor login only works with an email and password. For Google, go to [myaccount.google.com/security](https://myaccount.google.com/security) and open **2-Step Verification**.
+   - **With an email and password:** go to your DigitalOcean account page, scroll down to **Two-factor authentication**, and click **Set Up 2FA**.
+
+   Either way, get the **backup codes**. Save them in your password manager, and keep a printed copy somewhere safe at home.
 3. On the **Billing** page, open the **Spend alerts** tab and create an alert with a monthly budget of **$25**.
 
 ⚠️ **The alert only sends you a message. It doesn't stop anything or limit the bill.**
 
 ### ✅ Checkpoint
 
-You can log out and back in with two-factor login, and your alert is listed.
+Two-factor login is on for the account you log in with, you have its backup codes, and your alert is listed.
 
 ## Lecture 5c.2 — Create the database
 
@@ -43,11 +47,23 @@ You can log out and back in with two-factor login, and your alert is listed.
 1. Go to **Databases**, then **Create Database**, and choose **PostgreSQL**.
 2. Choose these:
    - **Version: 16**, the same as yours. Your backup command can't copy a newer version than your own.
+   - **Edition:** Standard
    - **Region:** New York
-   - **Size:** the smallest single node, with the smallest storage
+   - **Size:** **Shared CPU**, **Regular** (Disk: SSD), 1 GB of memory, and one node with no standby
+   - **Storage:** the smallest. **Storage autoscaling** is on by default. It can raise your bill if the storage ever fills up, which is very unlikely with a database this small, so either choice is fine.
    - **Name:** `menu-planner-db`
+
+   You can move to a newer version or a bigger size later, but you can't go back to an older version.
 3. Check that the total says about **$15 a month** before you click create. It takes a few minutes.
 4. Under the database's **Trusted Sources**, add your own computer. From then on, only what's on that list can connect, and it still needs the password.
+
+   If it says `invalid ip format`, get your address with this command, and paste in the four numbers with dots that it prints:
+
+```bash
+curl.exe -4 https://api.ipify.org
+```
+
+5. DigitalOcean installs small updates during a weekly window. In **Settings**, choose a time when you're both asleep.
 
 Don't pick a "dev database". It's cheaper, but you couldn't copy your data in from your computer.
 
@@ -65,7 +81,7 @@ Use one **Git Bash** window for all of this, from the project folder, with your 
 
 1. In DigitalOcean, open the database's **Connection Details** and copy the **connection string** for the **public** network. It starts with `postgresql://` and contains the password, so treat it like one.
 
-2. Run this, paste the connection string, and press Enter. Nothing shows as you paste:
+2. Run this, paste the connection string with **right-click** or **Shift+Insert**, and press Enter. Nothing shows as you paste:
 
 ```bash
 read -rs LIVE_DB && export LIVE_DB
@@ -196,7 +212,7 @@ LIVE_COPY="backup/live_backup_$(date +%Y-%m-%d_%H%M).sql"
 docker exec -e LIVE_DB menu-planner-backend-postgres-1 sh -c 'pg_dump "$LIVE_DB" --no-owner --no-acl' > "$LIVE_COPY" && echo "Saved $LIVE_COPY"
 ```
 
-   If it can't connect, your home internet address may have changed. Update your computer under Trusted Sources.
+   If it waits a long time and can't connect, your home internet address has probably changed, which is normal. Run `curl.exe -4 https://api.ipify.org` to get the new one, add it under **Trusted Sources**, and remove your old one. Leave the app's entry alone. The live site keeps working the whole time.
 
 3. Copy that file somewhere private outside the project. It holds your login details.
 

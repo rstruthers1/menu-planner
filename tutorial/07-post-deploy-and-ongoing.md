@@ -41,7 +41,7 @@ If you or Joe forget a password, you can always get back in, as long as you can 
 
 1. **Got "Too many tries"?** Wait 15 minutes, or restart the app from DigitalOcean. You may not need a reset at all.
 2. **Make a new hash.** In IntelliJ, open `MakePasswordHash`, click the green arrow beside `main`, and type the new password. Save it in your password manager, then copy the hash.
-3. **Connect to the live database**, the same way as in Lecture 5.4 (start with step 2 of Lecture 5.3). If it won't connect, check that your computer is allowed under the database's **Trusted Sources** in DigitalOcean.
+3. **Connect to the live database**, the same way as in Lecture 5.4 (start with step 2 of Lecture 5.3). If it won't connect, check that your computer is allowed under the database's **Trusted Sources** in DigitalOcean. Your home internet address can change, and `curl.exe -4 https://api.ipify.org` shows the current one.
 4. **Find the account**, in case you've forgotten the email too:
 
 ```sql
@@ -78,7 +78,7 @@ You logged in on your own computer with the new password.
 
 The one thing that could really lock you out is losing your DigitalOcean account, so:
 
-- [ ] Turn on two-factor login for DigitalOcean, and save its recovery codes somewhere other than your phone
+- [ ] Turn on two-factor login for DigitalOcean, and save its recovery codes somewhere other than your phone. **If you log in with Google or GitHub, do this in that account instead**, because that account is now the key to DigitalOcean
 - [ ] Protect the email address on that account the same way, because it can reset everything else
 - [ ] Make sure Joe knows where these steps and the recovery codes are
 
