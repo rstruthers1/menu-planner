@@ -4,7 +4,9 @@
 
 **Time:** ~45 min · **Prerequisite:** Sections 1–4 (the app builds and runs from your `Dockerfile`, and secrets are kept out of the code)
 
-> **Not sure about the cost?** [Section 5b](05b-five-dollar-setup.md) starts with a table comparing a $5, a $20 and a $27 setup. Read that first, then do this section *or* 5b.
+> **Not sure about the cost?** [Section 5b](05b-five-dollar-setup.md) starts with a table comparing setups at $5, $20, $22 (AWS) and $27. Read that first, then do this section *or* 5b.
+>
+> **Want to try it for a month first?** [Section 5c](05c-digitalocean-one-month-trial.md) is the $20 setup from start to finish, including how to bring your data home and stop paying.
 
 ## Lecture 5.1 — Why DigitalOcean App Platform (recap of the decision, not a re-debate)
 

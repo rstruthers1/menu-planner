@@ -32,6 +32,7 @@ order — later sections assume earlier ones are done.
 | 4 | [Security Hardening](04-security-hardening.md)                                | ~60 min, in short lectures | Done        |
 | 5 | [Choosing & Configuring a Host](05-choosing-and-configuring-a-host.md)        | ~45 min                    | Not started |
 | 5b| [The $5 Setup](05b-five-dollar-setup.md): instead of 5, with a cost comparison| ~45 min                    | Not started |
+| 5c| [Try It Live for a Month](05c-digitalocean-one-month-trial.md): instead of 5 or 5b, $20 on DigitalOcean| 6 short sittings | Not started |
 | 6 | [Deploy Day Checklist](06-deploy-day-checklist.md)                            | ~10 min                    | Not started |
 | 7 | [Post-Deploy: First Hour & Ongoing](07-post-deploy-and-ongoing.md)            | ~35 min                    | Not started |
 
@@ -54,7 +55,7 @@ You made these calls in an earlier session; the course builds toward them rather
 
 ## Where this course leaves off
 
-This course gets the app **deployable and safe to expose**. It does not cover: custom domains/DNS, CDN/caching,
+This course gets the app **deployable and safe to expose**. It does not cover: CDN/caching,
 autoscaling, or CI/CD pipelines — those are real topics, just not blockers for a first deploy, so they're out of scope
 here.
 

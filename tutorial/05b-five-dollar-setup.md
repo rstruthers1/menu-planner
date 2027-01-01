@@ -8,34 +8,42 @@
 
 Prices were checked on December 31, 2026, before any tax. Your app code is the same in all of them.
 
-| | **$5 setup** (this page) | **$20 setup** (Section 5, small app) | **$27 setup** (Section 5 as written) |
-|---|---|---|---|
-| **App** | DigitalOcean, 512 MB: $5 | DigitalOcean, 512 MB: $5 | DigitalOcean, 1 GB: $12 |
-| **Database** | Neon, free plan: $0 | DigitalOcean, single node: $15 | DigitalOcean, single node: $15 |
-| **Cost per year** | **$60** | **$240** | **$324** |
-| **Automatic backups** | None to count on. **You make your own every week** | Every day, kept 7 days | Every day, kept 7 days |
-| **If data is lost** | Go back to your last weekly copy | Go back to a time you choose in the last 7 days | Same as the $20 setup |
-| **Who can reach the database** | Anyone with the password | Only your app and your computer, and they need the password | Same as the $20 setup |
-| **Speed** | A short pause after a quiet spell | No pause | No pause |
-| **Accounts to look after** | Two: DigitalOcean and Neon | One | One |
-| **Room to spare in the app** | Some | Some | Plenty |
+| | **$5 setup** (this page) | **$20 setup** (Section 5, small app) | **$22 setup** (AWS Lightsail, small app) | **$27 setup** (Section 5 as written) |
+|---|---|---|---|---|
+| **App** | DigitalOcean, 512 MB: $5 | DigitalOcean, 512 MB: $5 | AWS, 512 MB: $7 | DigitalOcean, 1 GB: $12 |
+| **Database** | Neon, free plan: $0 | DigitalOcean, single node: $15 | AWS, single node: $15 | DigitalOcean, single node: $15 |
+| **Cost per year** | **$60** | **$240** | **$264** | **$324** |
+| **Automatic backups** | None to count on. **You make your own every week** | Every day, kept 7 days | Every day, kept 7 days | Every day, kept 7 days |
+| **If data is lost** | Go back to your last weekly copy | Go back to a time you choose in the last 7 days | Same as the $20 setup | Same as the $20 setup |
+| **Who can reach the database** | Anyone with the password | Only your app and your computer, and they need the password | Only your AWS services. To copy your data in, you'd open it for a while to anyone with the password | Same as the $20 setup |
+| **Speed** | A short pause after a quiet spell | No pause | No pause | No pause |
+| **Accounts to look after** | Two: DigitalOcean and Neon | One | One | One |
+| **Putting updates online** | Push to GitHub | Push to GitHub | Build it on your computer, then send it to AWS | Push to GitHub |
+| **Room to spare in the app** | Some | Some | Some | Plenty |
 
 **The real difference is backups.** The extra $15 a month buys a database that looks after itself. With the $5 setup, that job is yours.
 
 - **Choose $5** if you'll keep up a 5-minute weekly backup, and losing up to a week of changes would only be annoying.
-- **Choose $20** if you'd rather not think about it. Follow Section 5, but pick the 512 MB size in Lecture 5.5.
+- **Choose $20** if you'd rather not think about it. [Section 5c](05c-digitalocean-one-month-trial.md) has the steps, set up as a one-month trial.
+- **$22 (AWS)** isn't our pick. It costs a little more than the $20 setup, gives you about the same thing, and takes more work. This course doesn't have steps for it. It makes sense if you want to learn AWS, but do that as a separate project.
 - **$27** is worth it only if 512 MB turns out to be too small. You can change the app's size later.
+
+**Before choosing AWS, know that:**
+
+- **Its free offer runs out.** New accounts get $100 in credits, and can earn up to $100 more. A free account closes after 6 months, or sooner if the credits run out.
+- **Turning the app off doesn't stop the charges.** You have to delete it.
+- **Check the Postgres version first.** Its help page lists versions only up to 12, and you use 16. The page may be out of date.
 
 **Two others we looked at, at about $12 a month each:**
 
 - **DigitalOcean app + its "dev database" ($5 + $7): skip it.** It accepts connections only from the app, so you couldn't copy your data in or save backups from your computer the way this course does. DigitalOcean recommends its managed database for real use.
 - **Heroku app + database ($7 + $5): fine to use, but not our pick.** It can make daily backups, kept 7 days. In February 2026 [Heroku said](https://www.heroku.com/blog/an-update-on-heroku/) it would focus on keeping the service stable and supported. It still takes new customers, still adds some features, and hasn't announced a closing date. Its long-term future is just less certain, and it would need its own setup steps.
 
-**You can switch or stop.** Both companies' prices are for the time you use. Moving from $5 to $20 later means copying your data to a new database and changing three settings. If you stop, delete the app and any DigitalOcean database so the charges end. Your code and your local data stay with you.
+**You can switch or stop.** DigitalOcean's and Neon's prices are for the time you use. Moving from $5 to $20 later means copying your data to a new database and changing three settings. If you stop, delete the app and any DigitalOcean database so the charges end. Your code and your local data stay with you.
 
 Your Claude and Jina usage is billed separately in every setup.
 
-Prices: [App Platform](https://docs.digitalocean.com/products/app-platform/details/pricing/) · [DigitalOcean Postgres](https://docs.digitalocean.com/products/databases/postgresql/details/pricing/) · [Neon](https://neon.com/pricing) · [Heroku](https://www.heroku.com/pricing/)
+Prices: [App Platform](https://docs.digitalocean.com/products/app-platform/details/pricing/) · [DigitalOcean Postgres](https://docs.digitalocean.com/products/databases/postgresql/details/pricing/) · [Neon](https://neon.com/pricing) · [Heroku](https://www.heroku.com/pricing/) · [AWS Lightsail](https://aws.amazon.com/lightsail/pricing/) · [AWS free offer](https://aws.amazon.com/free/)
 
 ---
 

@@ -1,0 +1,285 @@
+« [Back to course overview](README.md)
+
+# Section 5c: Try It Live for a Month (DigitalOcean)
+
+**Time:** 6 short sittings, then 5 minutes a week · **Prerequisite:** Sections 1–4 · **Do this instead of [Section 5](05-choosing-and-configuring-a-host.md) or [5b](05b-five-dollar-setup.md)**
+
+**The plan:** put the app online the easy way, use it for a month, then decide. If it isn't worth the money, bring all your data home and stop paying.
+
+| | Size | Cost |
+|---|---|---|
+| **App** | DigitalOcean App Platform, 512 MB | $5 a month |
+| **Database** | DigitalOcean managed Postgres, smallest single node | $15 a month |
+| **Total** | | **About $20 a month**, plus any tax |
+
+There's no yearly commitment. You pay for the time each one exists, even when nobody is using it. Your Claude and Jina usage is billed separately, by them. To compare other setups, see the table in [Section 5b](05b-five-dollar-setup.md).
+
+**Your local database is safe.** Lectures 5c.1 to 5c.7 only read it.
+
+The commands for bringing your data home were tested on a throwaway copy of your database. The DigitalOcean and GoDaddy screens weren't tested, so a button may have a slightly different name. If something doesn't match, stop and check before going on.
+
+## Lecture 5c.1 — Create your account
+
+Nothing is charged yet.
+
+### 🎯 Try it yourself
+
+1. Sign up at [digitalocean.com](https://www.digitalocean.com). It needs a payment method before you can create anything. New accounts may get a small credit.
+2. Turn on **two-factor login**. Save the recovery codes in your password manager, not only on your phone.
+3. On the **Billing** page, open the **Spend alerts** tab and create an alert with a monthly budget of **$25**.
+
+⚠️ **The alert only sends you a message. It doesn't stop anything or limit the bill.**
+
+### ✅ Checkpoint
+
+You can log out and back in with two-factor login, and your alert is listed.
+
+## Lecture 5c.2 — Create the database
+
+**This is where the $15 a month starts.** Try to finish Lectures 5c.2 to 5c.5 within a few days, so you aren't paying for a database you don't use yet.
+
+### 🎯 Try it yourself
+
+1. Go to **Databases**, then **Create Database**, and choose **PostgreSQL**.
+2. Choose these:
+   - **Version: 16**, the same as yours. Your backup command can't copy a newer version than your own.
+   - **Region:** New York
+   - **Size:** the smallest single node, with the smallest storage
+   - **Name:** `menu-planner-db`
+3. Check that the total says about **$15 a month** before you click create. It takes a few minutes.
+4. Under the database's **Trusted Sources**, add your own computer. From then on, only what's on that list can connect, and it still needs the password.
+
+Don't pick a "dev database". It's cheaper, but you couldn't copy your data in from your computer.
+
+### ✅ Checkpoint
+
+The database says it's ready, shows version 16, and lists your computer under Trusted Sources.
+
+## Lecture 5c.3 — Copy your data up
+
+Do this while the live database is still empty.
+
+### 🎯 Try it yourself
+
+Use one **Git Bash** window for all of this, from the project folder, with your local database running.
+
+1. In DigitalOcean, open the database's **Connection Details** and copy the **connection string** for the **public** network. It starts with `postgresql://` and contains the password, so treat it like one.
+
+2. Run this, paste the connection string, and press Enter. Nothing shows as you paste:
+
+```bash
+read -rs LIVE_DB && export LIVE_DB
+```
+
+3. Check that the live database is empty:
+
+```bash
+docker exec -e LIVE_DB menu-planner-backend-postgres-1 sh -c 'psql "$LIVE_DB" -c "\dt"'
+```
+
+   It should say `Did not find any relations`. **If it lists tables, stop** and sort that out first. If it can't connect, check Trusted Sources.
+
+4. Copy your data up:
+
+```bash
+docker exec menu-planner-backend-postgres-1 pg_dump -U menu_user --no-owner --no-acl menu_planner > backup/for-live-site.sql
+docker exec -i -e LIVE_DB menu-planner-backend-postgres-1 sh -c 'psql "$LIVE_DB" -q --single-transaction -v ON_ERROR_STOP=1' < backup/for-live-site.sql && echo "All copied"
+```
+
+   Several small `setval` tables go by, which is normal. If anything goes wrong, the live database stays empty and you can try again.
+
+### ✅ Checkpoint
+
+It ends with `All copied`, and these two sets of numbers match:
+
+```bash
+COUNT='select (select count(*) from meal) meals, (select count(*) from recipe) recipes, (select count(*) from menu_entry) menu_entries'
+docker exec menu-planner-backend-postgres-1 psql -U menu_user -d menu_planner -c "$COUNT"
+docker exec -e LIVE_DB -e COUNT="$COUNT" menu-planner-backend-postgres-1 sh -c 'psql "$LIVE_DB" -c "$COUNT"'
+```
+
+## Lecture 5c.4 — Set up both logins
+
+Do [Lecture 5.4](05-choosing-and-configuring-a-host.md) exactly as written, in the same Git Bash window. It gives you and Joe new, strong passwords.
+
+### ✅ Checkpoint
+
+The last query there lists exactly two people, you and Joe.
+
+## Lecture 5c.5 — Create the app
+
+**This is where the $5 a month starts.**
+
+### 🎯 Try it yourself
+
+1. Click **Create**, then **App Platform**. Connect your GitHub account, then choose this repo and the `main` branch.
+2. It should find your `Dockerfile` by itself. If it lists more than one way to build the app, keep the **Dockerfile** one. Leave the build and run commands empty.
+3. Check these:
+   - **Size:** 512 MB, **one** container, about $5 a month
+   - **Public HTTP port:** 8080
+   - **Region:** New York, the same as the database
+   - **Don't add a database here.** You already made yours.
+4. **Before the first deploy**, add these environment variables. Choose **Encrypt** for the ones marked 🔒:
+
+   | Variable | Value |
+   |---|---|
+   | `SPRING_PROFILES_ACTIVE` | `prod` |
+   | `JWT_SECRET` 🔒 | from 1Password |
+   | `SPRING_DATASOURCE_URL` | see below |
+   | `SPRING_DATASOURCE_USERNAME` | from Connection Details |
+   | `SPRING_DATASOURCE_PASSWORD` 🔒 | from Connection Details |
+   | `ANTHROPIC_API_KEY` 🔒 | your real key |
+   | `JINA_API_KEY` 🔒 | your real key |
+
+   For `SPRING_DATASOURCE_URL`, use the host, port and database name from Connection Details. Leave the username and password out of it:
+
+   ```
+   jdbc:postgresql://HOST:PORT/DATABASE?sslmode=require
+   ```
+
+5. Deploy. Expect a few minutes.
+6. Add the app to the database's **Trusted Sources**, and keep your computer on the list. If the first deploy failed because the app wasn't on the list yet, deploy again.
+
+If the build fails, read the last error in the build log. If it builds but doesn't start, read the runtime log, and check the variables for typos first.
+
+### ✅ Checkpoint
+
+- Your `*.ondigitalocean.app` address shows the login screen, with no sign-up option.
+- You and Joe can both log in, and your meals and recipes are there.
+- Add a test recipe, reload the page, and see that it's still there.
+- **Import one recipe from a photo.** That's the heaviest thing the app does. If the app restarts or the log says `OutOfMemoryError`, move up to the 1 GB size, which costs more.
+
+## Lecture 5c.6 — Use your own domain (optional)
+
+You can use the domain you bought from GoDaddy. You can also skip this for the trial, because the `ondigitalocean.app` address works fine, and add it if you decide to keep the site.
+
+**Use a short name in front of your domain**, like `menu.yourdomain.com`. It needs just one setting, and it leaves any website or email you already have on that domain alone.
+
+### 🎯 Try it yourself
+
+1. In DigitalOcean, open your app, then **Networking**, then **Domains**, then **Add domain**.
+2. Type the full name, like `menu.yourdomain.com`.
+3. Choose **You manage your domain**. That keeps your domain's settings at GoDaddy. Copy the address it shows you, which ends in `ondigitalocean.app`.
+4. In GoDaddy, open your domain, choose **DNS**, then **Add New Record**:
+
+   | Field | Value |
+   |---|---|
+   | **Type** | `CNAME` |
+   | **Name** | just `menu`, not the whole address |
+   | **Value** | the address you copied |
+   | **TTL** | leave it as it is |
+
+5. Save, and wait. It often works within an hour, but can take up to 3 days.
+
+**If it doesn't connect,** check GoDaddy for two things. **DNSSEC** has to be off, because App Platform doesn't support it. And if there are any **CAA** records, they need to allow both `letsencrypt.org` and `pki.goog`.
+
+Your app's code doesn't need any changes.
+
+### ✅ Checkpoint
+
+`https://menu.yourdomain.com` shows the login screen, with no security warning. You'll need to log in again, because it's a new address to your browser.
+
+## Lecture 5c.7 — During the month
+
+**The live site is now the real one.** Add new recipes and menus there. Your local copy won't get them, because the two databases don't sync.
+
+**Pushing to `main` on GitHub updates the live site**, unless you turned Autodeploy off. Push only when your tests pass.
+
+### 🎯 Try it yourself
+
+1. Put two reminders on your calendar: one that repeats **every week** for a backup, and one for **3½ weeks from now** that says "Keep the live site?"
+
+2. Each week, save a copy. In Git Bash, from the project folder, with your local database running, do step 2 of Lecture 5c.3 again. Then:
+
+```bash
+LIVE_COPY="backup/live_backup_$(date +%Y-%m-%d_%H%M).sql"
+docker exec -e LIVE_DB menu-planner-backend-postgres-1 sh -c 'pg_dump "$LIVE_DB" --no-owner --no-acl' > "$LIVE_COPY" && echo "Saved $LIVE_COPY"
+```
+
+   If it can't connect, your home internet address may have changed. Update your computer under Trusted Sources.
+
+3. Copy that file somewhere private outside the project. It holds your login details.
+
+4. Look at the DigitalOcean **Billing** page while you're there.
+
+DigitalOcean also backs up the database by itself every day, and keeps 7 days. If one of you forgets a password, use [Lecture 7.5](07-post-deploy-and-ongoing.md).
+
+### ✅ Checkpoint
+
+You saw `Saved`, and the file is more than 100,000 bytes (`ls -l backup` shows the sizes).
+
+## Lecture 5c.8 — Decide
+
+| What you noticed | What to do |
+|---|---|
+| You both use it away from home | **Keep it.** Nothing to change. Go on to [Section 7](07-post-deploy-and-ongoing.md), where backups become monthly |
+| You like it, but $20 is too much | Look at the $5 setup in [Section 5b](05b-five-dollar-setup.md) |
+| You hardly used it | **Bring it home** with the next lecture |
+
+## Lecture 5c.9 — Bring everything home and stop paying
+
+⚠️ **Do these in order, and delete nothing in DigitalOcean until Part 4.** Deleting the database there also deletes all its automatic backups, and that can't be undone.
+
+Your old local database isn't deleted either. It gets a new name, so you can go back to it.
+
+### Part 1: Save a last copy
+
+Stop using the live site, and ask Joe to stop too. Then do step 2 of Lecture 5c.7, and **keep that Git Bash window open**.
+
+### Part 2: Load it beside your local database
+
+```bash
+docker exec menu-planner-backend-postgres-1 createdb -U menu_user menu_planner_from_live
+docker exec -i menu-planner-backend-postgres-1 psql -U menu_user -d menu_planner_from_live -q --single-transaction -v ON_ERROR_STOP=1 < "$LIVE_COPY" && echo "All copied"
+```
+
+Now count what's in each one, the live site first:
+
+```bash
+COUNT='select (select count(*) from meal) meals, (select count(*) from recipe) recipes, (select count(*) from menu_entry) menu_entries'
+docker exec -e LIVE_DB -e COUNT="$COUNT" menu-planner-backend-postgres-1 sh -c 'psql "$LIVE_DB" -c "$COUNT"'
+docker exec menu-planner-backend-postgres-1 psql -U menu_user -d menu_planner_from_live -c "$COUNT"
+```
+
+**If you didn't see `All copied`, or the numbers don't match, stop here.** Nothing has changed yet.
+
+### Part 3: Switch your local app to it
+
+1. Stop your local app, and close any database window in IntelliJ.
+2. Swap the names:
+
+```bash
+docker exec menu-planner-backend-postgres-1 psql -U menu_user -d postgres --single-transaction -v ON_ERROR_STOP=1 -c 'ALTER DATABASE menu_planner RENAME TO menu_planner_before_live' -c 'ALTER DATABASE menu_planner_from_live RENAME TO menu_planner' && echo "Swapped"
+```
+
+   If it says the database `is being accessed by other users`, something is still connected. Nothing changed, so close it and try again.
+
+3. Start your local app the usual way. Log in with your **live** password, because the logins came home too.
+4. Look for the newest recipe and menu you added on the live site.
+
+**To undo the swap**, stop the app again and run:
+
+```bash
+docker exec menu-planner-backend-postgres-1 psql -U menu_user -d postgres --single-transaction -v ON_ERROR_STOP=1 -c 'ALTER DATABASE menu_planner RENAME TO menu_planner_from_live' -c 'ALTER DATABASE menu_planner_before_live RENAME TO menu_planner' && echo "Swapped back"
+```
+
+### Part 4: Stop the charges
+
+Before you start, check all three:
+
+- [ ] Your newest recipes and menus show up in your local app
+- [ ] The last `live_backup` file is saved in `backup/`
+- [ ] A copy of that file is somewhere private outside the project
+
+Then:
+
+1. If you used your own domain, remove it from the app (**Networking**, then **Domains**). Then delete the `menu` record in GoDaddy, so it doesn't point at something you no longer own.
+2. Destroy the **app**.
+3. Destroy the **database**. It's separate, and **it keeps charging if you only delete the app**.
+4. Look at the **Billing** page. There will be one last bill for the time you used.
+
+### ✅ Checkpoint
+
+DigitalOcean shows no apps and no databases, and your local app has everything. A few days later, check that the billing amount has stopped going up.
+
+If you want to try again someday, your code is still ready. Start from Lecture 5c.2.

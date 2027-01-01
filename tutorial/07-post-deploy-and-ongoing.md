@@ -29,7 +29,7 @@ At some point you'll want to change `JWT_SECRET` or an API key. The mechanics: u
 
 You don't need a monitoring dashboard or on-call rotation for an app two people use. What's actually worth doing periodically:
 
-- Glance at DigitalOcean's billing page occasionally — a runaway Anthropic API cost (e.g., an infinite retry loop calling Claude) would show up there before anywhere else
+- Glance at two billing pages occasionally: DigitalOcean's for hosting, and the Claude Console's for Claude. Claude usage is billed by Anthropic, so a runaway cost (like a retry loop that keeps calling Claude) shows up there, **not** on DigitalOcean's page
 - Once a month, check that DigitalOcean's automatic backups are still running and save your own copy (Lecture 7.6)
 - When you eventually build the household-invite flow, that's the natural time to flip `ALLOW_REGISTRATION` handling from "env flag, mostly off" to something more permanent — worth a note in your project backlog now so it doesn't get forgotten once the app just works
 
