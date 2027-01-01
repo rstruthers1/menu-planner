@@ -75,7 +75,24 @@ The database says it's ready, shows version 16, and lists your computer under Tr
 
 Do this while the live database is still empty.
 
-### 🎯 Try it yourself
+### 🔌 First, test the connection
+
+This only looks. It doesn't copy or change anything.
+
+1. In DigitalOcean, open the database's **Connection Details**, and choose **Public network** and **Connection parameters**.
+2. In **Git Bash**, from the project folder, with your local database running:
+
+```bash
+bash scripts/test-live-db.sh
+```
+
+3. It asks for the host, port, database, username and password. Paste with **right-click** or **Shift+Insert**, and press Enter to accept an answer shown in [brackets]. Nothing shows when you paste the password.
+
+You want to see `IT WORKED`, a version that starts with 16, `Encrypted: yes` and `Tables: 0`. If it doesn't connect, it suggests what to try. **Don't go on until it works.**
+
+You can run this again anytime, such as when a backup can't connect. After your data is copied, it's normal for it to say there are tables.
+
+### 🎯 Try it yourself: copy your data
 
 Use one **Git Bash** window for all of this, from the project folder, with your local database running.
 

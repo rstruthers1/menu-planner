@@ -1,0 +1,2 @@
+# Git Bash scripts need Unix line endings, or they fail on Windows
+*.sh text eol=lf
