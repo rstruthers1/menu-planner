@@ -108,7 +108,7 @@ function App() {
     if (!currentUser) return <Login onLogin={handleLogin} />;
 
     return (
-        <Box maxW="640px" mx="auto" p={6}>
+        <Box maxW="640px" mx="auto" p={{ base: 3, md: 6 }}>
             <HStack justify="space-between" mb={6}>
                 <Box>
                     <Heading as="h1" size="lg">Meal Planner</Heading>
@@ -122,7 +122,13 @@ function App() {
                 </HStack>
             </HStack>
             <Tabs onChange={(i) => { if (i === 1) setHistoryKey(k => k + 1); }}>
-                <TabList mb={4}>
+                {/* On a phone the tabs slide sideways instead of squeezing together */}
+                <TabList
+                    mb={4}
+                    overflowX={{ base: 'auto', md: 'visible' }}
+                    overflowY={{ base: 'hidden', md: 'visible' }}
+                    sx={{ '& > button': { flexShrink: 0, mb: { base: 0, md: '-2px' } } }}
+                >
                     <Tab>Planner</Tab>
                     <Tab>History</Tab>
                     <Tab>Meal Library</Tab>

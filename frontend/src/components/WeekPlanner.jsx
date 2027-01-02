@@ -353,7 +353,7 @@ function WeekPlanner({ weekStart, entries, setEntries, weather, mealLibrary, set
             <Text fontSize="xs" color="gray.400" mt={2}>
                 * Weather is approximate and for meal planning purposes only.
             </Text>
-            <HStack justify="flex-end" mt={3} spacing={2}>
+            <HStack justify="flex-end" mt={3} spacing={2} flexWrap="wrap">
                 <Button size="xs" variant="ghost" colorScheme="green" onClick={onAddMealOpen}>
                     + Add to meal library
                 </Button>

@@ -31,6 +31,9 @@ const SEASON_LABELS = { SPRING: 'Spring', SUMMER: 'Summer', FALL: 'Fall', WINTER
 
 const AI_ENABLED = true;
 
+// Bigger buttons on a phone, so they're easier to tap
+const PHONE_BUTTON = { h: { base: 8, md: 6 }, minW: { base: 8, md: 6 } };
+
 function getSeason(dateStr) {
     const m = new Date(dateStr + 'T00:00:00').getMonth() + 1;
     if (m >= 3 && m <= 5) return 'SPRING';
@@ -128,8 +131,9 @@ function DayRow({ date, dateStr, dayName, entry, weather, mealSuggestions, mealL
         <HStack
             ref={setDropRef}
             py={3}
-            px={3}
-            spacing={3}
+            px={{ base: 2, md: 3 }}
+            spacing={{ base: 1, md: 3 }}
+            flexWrap={{ base: 'wrap', md: 'nowrap' }}
             borderBottomWidth="1px"
             borderColor={isOver ? 'purple.300' : 'gray.100'}
             bg={isOver ? 'purple.50' : isToday ? 'blue.50' : 'transparent'}
@@ -139,7 +143,8 @@ function DayRow({ date, dateStr, dayName, entry, weather, mealSuggestions, mealL
         >
             <Box
                 ref={setDragRef}
-                minW="90px"
+                minW={{ base: '48px', md: '90px' }}
+                mr={{ base: 'auto', md: 0 }}
                 cursor={entry ? 'grab' : 'default'}
                 userSelect="none"
                 {...(entry ? listeners : {})}
@@ -151,7 +156,8 @@ function DayRow({ date, dateStr, dayName, entry, weather, mealSuggestions, mealL
                 <Text fontSize="xs" color="gray.400">{dateLabel}</Text>
             </Box>
 
-            <Box flex={1}>
+            {/* On a phone the meal gets its own line, below the day, buttons and weather */}
+            <Box flex={{ base: '1 0 100%', md: 1 }} order={{ base: 1, md: 0 }}>
                 <datalist id={listId}>
                     {mealSuggestions.map(s => <option key={s} value={s} />)}
                 </datalist>
@@ -215,6 +221,7 @@ function DayRow({ date, dateStr, dayName, entry, weather, mealSuggestions, mealL
                 isDisabled={!entry}
                 title={entry?.confirmed ? 'Confirmed — click to mark as idea' : 'Idea — click to confirm'}
                 px={1}
+                {...PHONE_BUTTON}
                 opacity={entry ? 1 : 0}
             >
                 {entry?.confirmed ? '✓' : '○'}
@@ -235,6 +242,7 @@ function DayRow({ date, dateStr, dayName, entry, weather, mealSuggestions, mealL
                         onClick={() => setPickerOpen(p => !p)}
                         title="Browse meal history"
                         px={1}
+                        {...PHONE_BUTTON}
                     >
                         ☰
                     </Button>
@@ -280,7 +288,7 @@ function DayRow({ date, dateStr, dayName, entry, weather, mealSuggestions, mealL
             {/* Edit / Add New detail form */}
             <Popover placement="bottom-end" isLazy>
                 <PopoverTrigger>
-                    <Button size="xs" variant="ghost" color="gray.400" title="Edit or add meal" px={1}>
+                    <Button size="xs" variant="ghost" color="gray.400" title="Edit or add meal" px={1} {...PHONE_BUTTON}>
                         ⋯
                     </Button>
                 </PopoverTrigger>
@@ -317,12 +325,13 @@ function DayRow({ date, dateStr, dayName, entry, weather, mealSuggestions, mealL
                     onClick={() => { setPickerOpen(false); onOpenAiChat(); }}
                     title={`Get meal ideas for ${dayName}`}
                     px={1}
+                    {...PHONE_BUTTON}
                 >
                     ✨
                 </Button>
             )}
 
-            <Box minW="85px" textAlign="right">
+            <Box minW={{ base: 0, md: '85px' }} textAlign="right">
                 {weather ? (
                     <Tooltip label="Weather is approximate and for meal planning purposes only" fontSize="xs" placement="left">
                         <Text fontSize="sm" color="gray.600" whiteSpace="nowrap" cursor="default">
