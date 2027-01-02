@@ -449,6 +449,8 @@ function RecipeList({ mealLibrary, onMealCreated }) {
                                         fontWeight="semibold"
                                         fontSize="sm"
                                         color="blue.600"
+                                        whiteSpace="normal"
+                                        textAlign="left"
                                         onClick={() => openView(recipe)}
                                         _hover={{ textDecoration: 'underline' }}
                                     >
@@ -473,7 +475,7 @@ function RecipeList({ mealLibrary, onMealCreated }) {
 
                                 {recipe.mealName && (
                                     <HStack spacing={1} mt="3px">
-                                        <Text fontSize="xs" color="gray.400">Linked to:</Text>
+                                        <Text fontSize="xs" color="gray.400" whiteSpace="nowrap">Linked to:</Text>
                                         <Tag size="sm" variant="subtle" colorScheme="teal" fontSize="10px">
                                             <TagLabel>{recipe.mealName}</TagLabel>
                                         </Tag>

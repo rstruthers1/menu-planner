@@ -403,6 +403,8 @@ function MealLibrary({ onMealSaved }) {
                                         mt="4px"
                                         fontWeight="normal"
                                         fontSize="xs"
+                                        whiteSpace="normal"
+                                        textAlign="left"
                                         onClick={() => setRecipeModal(meal.recipe)}
                                     >
                                         📖 {meal.recipe.name}
