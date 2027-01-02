@@ -313,6 +313,15 @@ In GoDaddy, open **DNS**, then **Add New Record**:
 | **Value** | the address DigitalOcean showed you |
 | **TTL** | leave it as it is |
 
+### 🎯 Optional: make `www` work too
+
+Without this, `www.yourdomain.com` shows "This site can't provide a secure connection", even though the plain name works. DigitalOcean treats it as a separate address.
+
+1. In GoDaddy's **DNS** page, edit the `CNAME` record named `www`, or add one. For the value, use your app's address ending in `ondigitalocean.app`.
+2. In DigitalOcean, click **Add domain** again, type `www.yourdomain.com`, and choose **You manage your domain**. Keep the plain one there too.
+
+Your browser treats the two as different sites, so you'd log in to each one separately. Pick one to bookmark.
+
 ### Leave these alone
 
 - **The name servers (`NS` records).** Some advice says to change them to `ns1.digitalocean.com`. That's for the *other* choice, where DigitalOcean manages your domain. It would stop your email until you entered all those records again.
@@ -370,6 +379,14 @@ When you want it live:
 2. If there's a new Liquibase file, save a backup first (step 2 below). It changes the live database as soon as the app starts.
 3. Open the app in DigitalOcean and click **Deploy**. It may be under **Actions**.
 4. Log in and check that it works.
+
+**If the site still looks old after a deploy:**
+
+1. Refresh the page first. On an Android phone, that's **⋮**, then **↻**.
+2. In the app's **Activity**, check that the deploy finished, and that it used your newest commit.
+3. If it did, DigitalOcean may have reused a saved piece of an older build. Click **Actions**, then **Force rebuild and deploy**, and tick **Clear build cache**. It takes longer, because it builds everything fresh.
+
+**Restart** doesn't help here. It only starts the same version again.
 
 Branches don't separate your **local database**. If a branch adds a Liquibase file and you run the app, your local database keeps that change after you switch back to `main`.
 
