@@ -209,11 +209,13 @@ The last query there lists exactly two people, you and Joe.
 
 1. Click **Create**, then **App Platform**. Connect your GitHub account, then choose this repo and the `main` branch.
 2. It should find your `Dockerfile` by itself. If it lists more than one way to build the app, keep the **Dockerfile** one. Leave the build and run commands empty.
+   **Turn Autodeploy off**, so the live site changes only when you say so. Lecture 5c.7 explains how to update it.
 3. Check these:
-   - **Size:** 512 MB, **one** container, about $5 a month
+   - **Name:** something like `home-menu-planner`. It becomes part of your public web address, so leave out anything personal.
+   - **Size:** 512 MB, **one** container, about $5 a month. It may start on something bigger. If the total says $24, edit the size and the number of containers.
    - **Public HTTP port:** 8080
    - **Region:** New York, the same as the database
-   - **Don't add a database here.** You already made yours.
+   - **Don't add or attach a database here.** You already made yours, and the variables below tell the app how to reach it.
 4. **Before the first deploy**, add these environment variables. Choose **Encrypt** for the ones marked 🔒:
 
    | Variable | Value |
@@ -223,8 +225,8 @@ The last query there lists exactly two people, you and Joe.
    | `SPRING_DATASOURCE_URL` | see below |
    | `SPRING_DATASOURCE_USERNAME` | `menu_app`, **not** `doadmin` |
    | `SPRING_DATASOURCE_PASSWORD` 🔒 | the password for `menu_app`, from 1Password |
-   | `ANTHROPIC_API_KEY` 🔒 | your real key |
-   | `JINA_API_KEY` 🔒 | your real key |
+   | `ANTHROPIC_API_KEY` 🔒 | a key just for the live site, such as `menu-planner-prod`. Save it in 1Password when you make it, because it's shown only once. |
+   | `JINA_API_KEY` 🔒 | your real key (optional) |
 
    For `SPRING_DATASOURCE_URL`, use the host and port from Connection Details. Leave the username and password out of it:
 
@@ -232,16 +234,34 @@ The last query there lists exactly two people, you and Joe.
    jdbc:postgresql://HOST:PORT/menu_planner?sslmode=require
    ```
 
-5. Deploy. Expect a few minutes.
-6. Add the app to the database's **Trusted Sources**, and keep your computer on the list. If the first deploy failed because the app wasn't on the list yet, deploy again.
+   Don't lose the end of it. `/menu_planner?sslmode=require` has to be there.
 
-If the build fails, read the last error in the build log. If it builds but doesn't start, read the runtime log, and check the variables for typos first.
+5. Check that the total is about **$5**, then create the app. The build takes several minutes.
+6. **While it builds**, open your database and add the app to its **Trusted Sources**. Keep your home address on the list. Until the app is there, it can't reach the database, and the deploy fails.
+7. "Waiting for service" can take a few minutes, because the app starts slowly on the small size. If the deploy fails, click **Deploy** again once you've fixed the cause.
+
+**If the deploy fails or something doesn't work**, open the app's **Deploy Logs** or **Runtime Logs** and find the last `Caused by:` line, or the newest error:
+
+| The log says | What to fix |
+|---|---|
+| `Connection timed out` or `Connection refused` | Add the app to Trusted Sources, or fix the port |
+| `claims to not accept jdbcUrl` | `SPRING_DATASOURCE_URL` is incomplete. Check the start, the end, and for stray spaces |
+| `UnknownHostException` | The host in `SPRING_DATASOURCE_URL` has a typo |
+| `password authentication failed` | Check the username and password variables |
+| `invalid x-api-key` | The app runs, but the Claude key is wrong. Paste it again, or make a new one |
+| `credit balance is too low` | Add credits under **Billing** in the Claude Console |
+| `OutOfMemoryError` | Move up to the 1 GB size, which costs more |
+
+The week helper says "Check that ANTHROPIC_API_KEY is set" for **any** failure, so trust the log instead.
+
+Take out passwords, keys and the host name before you share a log with anyone.
 
 ### ✅ Checkpoint
 
 - Your `*.ondigitalocean.app` address shows the login screen, with no sign-up option.
 - You and Joe can both log in, and your meals and recipes are there.
 - Add a test recipe, reload the page, and see that it's still there.
+- The week helper makes suggestions. That shows the Claude key works.
 - **Import one recipe from a photo.** That's the heaviest thing the app does. If the app restarts or the log says `OutOfMemoryError`, move up to the 1 GB size, which costs more.
 
 ## Lecture 5c.6 — Use your own domain (optional)
@@ -278,7 +298,34 @@ Your app's code doesn't need any changes.
 
 **The live site is now the real one.** Add new recipes and menus there. Your local copy won't get them, because the two databases don't sync.
 
-**Pushing to `main` on GitHub updates the live site**, unless you turned Autodeploy off. Push only when your tests pass.
+### Updating the live site
+
+With Autodeploy off, pushing to GitHub only saves your work there. The live site stays on the old version until you click **Deploy**. If a change isn't showing up, check that first.
+
+**Deploy puts everything on `main` online**, finished or not. So keep unfinished code on a branch:
+
+| Kind of change | Where |
+|---|---|
+| Tutorial or README edits | straight to `main` |
+| Code changes | a branch, merged into `main` when it works and the tests pass |
+
+```bash
+git switch -c my-new-feature        # start a branch
+# code, test and commit as usual
+git push -u origin my-new-feature   # save it to GitHub
+git switch main
+git merge my-new-feature
+git push
+```
+
+When you want it live:
+
+1. Run your tests.
+2. If there's a new Liquibase file, save a backup first (step 2 below). It changes the live database as soon as the app starts.
+3. Open the app in DigitalOcean and click **Deploy**. It may be under **Actions**.
+4. Log in and check that it works.
+
+Branches don't separate your **local database**. If a branch adds a Liquibase file and you run the app, your local database keeps that change after you switch back to `main`.
 
 ### 🎯 Try it yourself
 
