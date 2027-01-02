@@ -12,7 +12,8 @@ function DraggableChip({ name, onRemove }) {
                 transform: CSS.Translate.toString(transform),
                 opacity: isDragging ? 0.4 : 1,
                 cursor: 'grab',
-                touchAction: 'none',
+                touchAction: 'manipulation',
+                userSelect: 'none',
             }}
             size="md"
             colorScheme="purple"
@@ -23,7 +24,8 @@ function DraggableChip({ name, onRemove }) {
         >
             <TagLabel>{name}</TagLabel>
             <TagCloseButton
-                onPointerDown={e => e.stopPropagation()}
+                onMouseDown={e => e.stopPropagation()}
+                onTouchStart={e => e.stopPropagation()}
                 onClick={() => onRemove(name)}
             />
         </Tag>
@@ -66,6 +68,7 @@ function CandidateTray({ candidates, setCandidates, mealSuggestions }) {
                         {candidates.length === 0
                             ? 'Add meals below, then drag them onto a day.'
                             : 'Drag a meal onto a day to plan it.'}
+                        <Text as="span" display={{ base: 'inline', md: 'none' }}> Press and hold a meal first.</Text>
                     </Text>
 
                     {candidates.length > 0 && (

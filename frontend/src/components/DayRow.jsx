@@ -147,6 +147,7 @@ function DayRow({ date, dateStr, dayName, entry, weather, mealSuggestions, mealL
                 mr={{ base: 'auto', md: 0 }}
                 cursor={entry ? 'grab' : 'default'}
                 userSelect="none"
+                sx={{ touchAction: 'manipulation' }}
                 {...(entry ? listeners : {})}
                 {...(entry ? attributes : {})}
             >

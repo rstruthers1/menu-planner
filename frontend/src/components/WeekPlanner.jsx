@@ -3,7 +3,7 @@ import {
     AlertDialog, AlertDialogBody, AlertDialogContent, AlertDialogFooter,
     AlertDialogHeader, AlertDialogOverlay, Button, HStack, Tag, TagLabel, Text, useDisclosure,
 } from '@chakra-ui/react';
-import { closestCenter, DndContext, DragOverlay, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { closestCenter, DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
 import AddMealModal from './AddMealModal';
 import AiChatModal from './AiChatModal';
 import CandidateTray from './CandidateTray';
@@ -46,7 +46,9 @@ function WeekPlanner({ weekStart, entries, setEntries, weather, mealLibrary, set
     }, [candidates]);
 
     const sensors = useSensors(
-        useSensor(PointerSensor, { activationConstraint: { distance: 8 } })
+        useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
+        // On a touch screen, press and hold to drag, so that a quick swipe still scrolls the page
+        useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } })
     );
 
     const days = Array.from({ length: 7 }, (_, i) => {
