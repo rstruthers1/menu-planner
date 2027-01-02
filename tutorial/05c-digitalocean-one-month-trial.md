@@ -268,31 +268,77 @@ Take out passwords, keys and the host name before you share a log with anyone.
 
 You can use the domain you bought from GoDaddy. You can also skip this for the trial, because the `ondigitalocean.app` address works fine, and add it if you decide to keep the site.
 
-**Use a short name in front of your domain**, like `menu.yourdomain.com`. It needs just one setting, and it leaves any website or email you already have on that domain alone.
+**First, pick one address.** Use that exact same name in DigitalOcean and in GoDaddy.
 
-### 🎯 Try it yourself
+| Address | What you add in GoDaddy |
+|---|---|
+| The plain name, like `yourdomain.com` | two `A` records (Way 1) |
+| A word in front, like `menu.yourdomain.com` | one `CNAME` record (Way 2) |
 
-1. In DigitalOcean, open your app, then **Networking**, then **Domains**, then **Add domain**.
-2. Type the full name, like `menu.yourdomain.com`.
-3. Choose **You manage your domain**. That keeps your domain's settings at GoDaddy. Copy the address it shows you, which ends in `ondigitalocean.app`.
-4. In GoDaddy, open your domain, choose **DNS**, then **Add New Record**:
+Way 2 is fewer steps. Way 1 is a nicer address, and it replaces any website already at the plain name.
 
-   | Field | Value |
-   |---|---|
-   | **Type** | `CNAME` |
-   | **Name** | just `menu`, not the whole address |
-   | **Value** | the address you copied |
-   | **TTL** | leave it as it is |
+**Save a copy of your GoDaddy records first**, using the export choice on the **DNS** page. Then you can always see what was there.
 
-5. Save, and wait. It often works within an hour, but can take up to 3 days.
+### 🎯 Both ways: add it in DigitalOcean
 
-**If it doesn't connect,** check GoDaddy for two things. **DNSSEC** has to be off, because App Platform doesn't support it. And if there are any **CAA** records, they need to allow both `letsencrypt.org` and `pki.goog`.
+1. Open your app, then **Networking**, then **Domains**, then **Add domain**.
+2. Type the address you picked.
+3. Choose **You manage your domain**. That keeps your domain's settings at GoDaddy.
+4. It shows a `CNAME` address ending in `ondigitalocean.app`. Way 2 needs it. For Way 1, ignore it, because GoDaddy can't use a `CNAME` for a plain name.
+5. **Save.**
+
+### 🎯 Way 1: the plain name
+
+1. In GoDaddy, open your domain and find **Forwarding**. If there's an entry for your domain, delete it. Until you do, GoDaddy won't let you delete the old `A` records.
+2. Open **DNS** and delete any old `A` records named `@`. Look for one that says **Parked** too. That's GoDaddy's placeholder page, and it can come back after you delete the forwarding.
+3. Add these two records. `@` means "the domain itself":
+
+   | Type | Name | Value |
+   |---|---|---|
+   | `A` | `@` | `162.159.140.98` |
+   | `A` | `@` | `172.66.0.96` |
+
+   They're DigitalOcean's **public static ingress IPs**. Check that they still match [DigitalOcean's page](https://docs.digitalocean.com/products/app-platform/how-to/add-ip-address/).
+
+4. Save, and refresh the page. Those should be the **only** two `A` records named `@`.
+
+### 🎯 Way 2: a word in front
+
+In GoDaddy, open **DNS**, then **Add New Record**:
+
+| Field | Value |
+|---|---|
+| **Type** | `CNAME` |
+| **Name** | just `menu`, not the whole address |
+| **Value** | the address DigitalOcean showed you |
+| **TTL** | leave it as it is |
+
+### Leave these alone
+
+- **The name servers (`NS` records).** Some advice says to change them to `ns1.digitalocean.com`. That's for the *other* choice, where DigitalOcean manages your domain. It would stop your email until you entered all those records again.
+- **`MX`, `TXT` and `SRV` records.** They're usually for email.
+
+### Then wait
+
+It often works within an hour, but can take up to 3 days. DigitalOcean shows **Pending** or **Configuring**, and may say the domain "seems to be hosted on Cloudflare but does not actually point to this app." You don't need a Cloudflare account. That can just mean it still sees the old records.
+
+**Try the address itself now and then**, because it can start working before the status says **Active**.
+
+**If it doesn't connect,** check what the world sees:
+
+```bash
+nslookup yourdomain.com
+```
+
+For Way 1, it should list only the two numbers above. Any others are old ones that haven't cleared, or that you still need to delete.
+
+Also check GoDaddy for two things. **DNSSEC** has to be off, because App Platform doesn't support it. And if there are any **CAA** records, they need to allow both `letsencrypt.org` and `pki.goog`.
 
 Your app's code doesn't need any changes.
 
 ### ✅ Checkpoint
 
-`https://menu.yourdomain.com` shows the login screen, with no security warning. You'll need to log in again, because it's a new address to your browser.
+Your address, starting with `https://`, shows the login screen with no security warning. You'll need to log in again, because it's a new address to your browser.
 
 ## Lecture 5c.7 — During the month
 
@@ -434,7 +480,7 @@ Before you start, check all three:
 
 Then:
 
-1. If you used your own domain, remove it from the app (**Networking**, then **Domains**). Then delete the `menu` record in GoDaddy, so it doesn't point at something you no longer own.
+1. If you used your own domain, remove it from the app (**Networking**, then **Domains**). Then delete the records you added in GoDaddy (the two `A` records, or the `CNAME`), so your domain doesn't point at something you no longer own.
 2. Destroy the **app**.
 3. Destroy the **database**. It's separate, and **it keeps charging if you only delete the app**.
 4. Look at the **Billing** page. There will be one last bill for the time you used.
