@@ -331,14 +331,21 @@ Branches don't separate your **local database**. If a branch adds a Liquibase fi
 
 1. Put two reminders on your calendar: one that repeats **every week** for a backup, and one for **3½ weeks from now** that says "Keep the live site?"
 
-2. Each week, save a copy. In Git Bash, from the project folder, with your local database running, do steps 1 to 3 of **Way 2** in Lecture 5c.4. Then:
+2. Each week, save a copy. In Git Bash, from the project folder, with your local database running:
 
 ```bash
-LIVE_COPY="backup/live_backup_$(date +%Y-%m-%d_%H%M).sql"
-docker exec -e LIVE_DB menu-planner-backend-postgres-1 sh -c 'pg_dump "$LIVE_DB" --no-owner --no-acl' > "$LIVE_COPY" && echo "Saved $LIVE_COPY"
+bash scripts/backup-live-db.sh
 ```
 
-   If it waits a long time and can't connect, your home internet address has probably changed, which is normal. Run `curl.exe -4 https://api.ipify.org` to get the new one, add it under **Trusted Sources**, and remove your old one. Leave the app's entry alone. The live site keeps working the whole time.
+   It asks for the same five answers as the other scripts: host, port, database, username and password. Then it does three steps:
+
+   - **Connects** to the live database. It only reads it.
+   - **Saves a copy** in `backup/`, with the date in its name.
+   - **Proves the copy works**, by loading it into a temporary database and counting every table. Your local database isn't touched.
+
+   If anything goes wrong, it says `NO BACKUP WAS SAVED` and why.
+
+   If it can't connect, your home internet address has probably changed, which is normal. Run `curl.exe -4 https://api.ipify.org` to get the new one, add it under **Trusted Sources**, and remove your old one. Leave the app's entry alone. The live site keeps working the whole time.
 
 3. Copy that file somewhere private outside the project. It holds your login details.
 
@@ -348,7 +355,7 @@ DigitalOcean also backs up the database by itself every day, and keeps 7 days. I
 
 ### ✅ Checkpoint
 
-You saw `Saved`, and the file is more than 100,000 bytes (`ls -l backup` shows the sizes).
+You saw `DONE`, and the numbers of meals, recipes and menu entries look right.
 
 ## Lecture 5c.8 — Decide
 
@@ -366,7 +373,19 @@ Your old local database isn't deleted either. It gets a new name, so you can go 
 
 ### Part 1: Save a last copy
 
-Stop using the live site, and ask Joe to stop too. Then do step 2 of Lecture 5c.7, and **keep that Git Bash window open**.
+Stop using the live site, and ask Joe to stop too. Then make one more backup, and write down the three numbers it shows:
+
+```bash
+bash scripts/backup-live-db.sh
+```
+
+When it says `DONE`, run this in the same window. It should show the file you just made:
+
+```bash
+LIVE_COPY=$(ls -t backup/live_backup_*.sql | head -1); echo "$LIVE_COPY"
+```
+
+**Keep that window open** for Part 2.
 
 ### Part 2: Load it beside your local database
 
@@ -375,13 +394,13 @@ docker exec menu-planner-backend-postgres-1 createdb -U menu_user menu_planner_f
 docker exec -i menu-planner-backend-postgres-1 psql -U menu_user -d menu_planner_from_live -q --single-transaction -v ON_ERROR_STOP=1 < "$LIVE_COPY" && echo "All copied"
 ```
 
-Now count what's in each one, the live site first:
+Now count what's in it:
 
 ```bash
-COUNT='select (select count(*) from meal) meals, (select count(*) from recipe) recipes, (select count(*) from menu_entry) menu_entries'
-docker exec -e LIVE_DB -e COUNT="$COUNT" menu-planner-backend-postgres-1 sh -c 'psql "$LIVE_DB" -c "$COUNT"'
-docker exec menu-planner-backend-postgres-1 psql -U menu_user -d menu_planner_from_live -c "$COUNT"
+docker exec menu-planner-backend-postgres-1 psql -U menu_user -d menu_planner_from_live -c 'select (select count(*) from meal) meals, (select count(*) from recipe) recipes, (select count(*) from menu_entry) menu_entries'
 ```
+
+These should be the same three numbers the backup showed.
 
 **If you didn't see `All copied`, or the numbers don't match, stop here.** Nothing has changed yet.
 

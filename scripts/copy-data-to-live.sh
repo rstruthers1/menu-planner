@@ -26,11 +26,6 @@ local_psql() {
   docker exec "$LOCAL" psql -X -U menu_user -d menu_planner "$@"
 }
 
-# One line per table, with the number of rows in it
-COUNT_ALL="select tablename || ': ' ||
-  (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from public.%I', tablename), false, true, '')))[1]::text
-  from pg_tables where schemaname = 'public' order by tablename"
-
 echo "This copies the data on your computer to your live database."
 echo "It pauses before each step, and nothing live changes until step 4."
 echo "Please stop your local app first, so nothing changes during the copy."

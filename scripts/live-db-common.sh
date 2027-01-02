@@ -2,6 +2,11 @@
 
 LOCAL="menu-planner-backend-postgres-1"   # your local database, which also has the psql program in it
 
+# One line per table, with the number of rows in it
+COUNT_ALL="select tablename || ': ' ||
+  (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from public.%I', tablename), false, true, '')))[1]::text
+  from pg_tables where schemaname = 'public' order by tablename"
+
 # ask "Question" "default": puts the answer, without stray spaces, in $REPLY
 ask() {
   local hint=""

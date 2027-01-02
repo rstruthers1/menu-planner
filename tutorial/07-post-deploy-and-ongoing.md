@@ -90,28 +90,19 @@ DigitalOcean backs up the live database every day by itself. Do this lecture onc
 
 1. In DigitalOcean, open the live database and look at its backups. There should be one from the last day or so.
 
-2. Save your own copy. In **Git Bash**, from the project folder, with your local database running, do step 2 of Lecture 5.3 (paste the connection string). Then:
+2. Save your own copy, and prove that it works. In **Git Bash**, from the project folder, with your local database running:
 
 ```bash
-LIVE_COPY="backup/live_backup_$(date +%Y-%m-%d_%H%M).sql"
-docker exec -e LIVE_DB menu-planner-backend-postgres-1 sh -c 'pg_dump "$LIVE_DB" --no-owner --no-acl' > "$LIVE_COPY" && echo "Saved $LIVE_COPY"
+bash scripts/backup-live-db.sh
 ```
 
-3. Prove that it works, by loading it into a temporary database that disappears afterward:
+   It asks for the live database's details, saves a copy in `backup/`, loads that copy into a temporary database, and checks that every table matches. The temporary database disappears afterward.
 
-```bash
-docker run -d --rm --name backup-test -e POSTGRES_PASSWORD=test postgres:16
-sleep 10
-docker exec -i backup-test psql -U postgres -q --single-transaction -v ON_ERROR_STOP=1 < "$LIVE_COPY" > /dev/null && echo "Backup works"
-docker exec backup-test psql -U postgres -c 'select (select count(*) from meal) meals, (select count(*) from recipe) recipes, (select count(*) from menu_entry) menu_entries'
-docker stop backup-test
-```
-
-4. Copy the file somewhere private outside the project. It holds your login details, so not anywhere public.
+3. Copy the file somewhere private outside the project. It holds your login details, so not anywhere public.
 
 ### ✅ Checkpoint
 
-You saw `Saved` and `Backup works`, and the counts look right for your live site.
+You saw `DONE`, and the counts look right for your live site.
 
 ### 🚨 If you ever need to restore
 
