@@ -156,7 +156,26 @@ It ends with `DONE`, and the numbers of meals, menu entries and recipes look rig
 
 ## Lecture 5c.4 — Set up both logins
 
-### 🎯 Try it yourself
+There are two ways to connect. **Pick one.** They do the same thing.
+
+### 🎯 Way 1: IntelliJ
+
+1. In IntelliJ's **Database** window, add a **PostgreSQL** data source. Use the host and port from **Connection Details** (**Public network**), with database `menu_planner`, user `menu_app` and the password from 1Password.
+2. Name it `LIVE - menu planner`, and give it a color, like red. Your local and live databases look exactly the same inside, so this helps you not mix them up.
+3. Click **Test Connection**, then save. If it complains about SSL, set the SSL mode to **require**.
+4. Open a console on it and check where you are. **If it says `menu_user`, stop: that's your local database.**
+
+```sql
+SELECT current_user, current_database();
+```
+
+   You want `menu_app` and `menu_planner`.
+
+5. In that console, do [Lecture 5.4](05-choosing-and-configuring-a-host.md), but **skip its step 2**, because you're already connected. It gives you and Joe new, strong passwords. IntelliJ says `1 row affected` where the lecture says `UPDATE 1`.
+6. If the console is set to **Tx: Manual**, click the **Commit** check mark after each change, or it won't be saved.
+7. Clear the console when you're done. IntelliJ keeps what you type there.
+
+### 🎯 Way 2: Git Bash
 
 1. The commands in Lecture 5.4 need the live database's **connection string**, which contains the password. In Connection Details, choose **Public network**, **Connection string**, database `menu_planner` and user `menu_app`. Then use the copy button.
 
@@ -176,7 +195,7 @@ echo "${LIVE_DB%%:*}, ${#LIVE_DB} characters"
 
 4. In that same window, do [Lecture 5.4](05-choosing-and-configuring-a-host.md). It gives you and Joe new, strong passwords.
 
-**If you ever see `role "root" does not exist`,** the box is empty. Do step 2 again.
+**If you ever see `role "root" does not exist`,** the box is empty. Do step 2 of this way again.
 
 ### ✅ Checkpoint
 
@@ -265,7 +284,7 @@ Your app's code doesn't need any changes.
 
 1. Put two reminders on your calendar: one that repeats **every week** for a backup, and one for **3½ weeks from now** that says "Keep the live site?"
 
-2. Each week, save a copy. In Git Bash, from the project folder, with your local database running, do steps 1 to 3 of Lecture 5c.4 again. Then:
+2. Each week, save a copy. In Git Bash, from the project folder, with your local database running, do steps 1 to 3 of **Way 2** in Lecture 5c.4. Then:
 
 ```bash
 LIVE_COPY="backup/live_backup_$(date +%Y-%m-%d_%H%M).sql"
